@@ -286,10 +286,21 @@ table.xl{border-collapse:collapse;font-size:15px;user-select:none}
     if(document.body)draw();else document.addEventListener('DOMContentLoaded',draw)}
   window.FAIR_GATE=gate;
   if(!C.API_URL||!C.LOGIN_URL||!getTok()){gate();return}
+  var N=0;
   function call(fn,args){
-    return fetch(C.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args,t:getTok()})})
-      .then(function(r){return r.json()})
-      .then(function(j){if(j.err==='AUTH'){setTok('');gate('登入已过期，请重新登入。');throw new Error('AUTH')}if(j.err)throw new Error(j.err);return j.v});
+    return new Promise(function(res,rej){
+      var cb='__fj'+(++N)+'_'+Date.now(),sc=document.createElement('script'),done=false;
+      function end(){done=true;try{delete window[cb]}catch(e){window[cb]=undefined}sc.remove()}
+      var tm=setTimeout(function(){if(done)return;end();rej(new Error('连线逾时，请再试一次'))},25000);
+      window[cb]=function(j){clearTimeout(tm);end();
+        if(j.err==='AUTH'){setTok('');gate('登入已过期，请重新登入。');rej(new Error('AUTH'));return}
+        if(j.err){rej(new Error(j.err));return}res(j.v)};
+      sc.onerror=function(){if(done)return;clearTimeout(tm);end();
+        if(fn==='whoami')gate('连不上学校后台。请用 Chrome 浏览器，并先登入学校 Google 账号后再试。');
+        rej(new Error('连不上后台'))};
+      sc.src=C.API_URL+'?fn='+encodeURIComponent(fn)+'&a='+encodeURIComponent(JSON.stringify(args))+'&t='+encodeURIComponent(getTok())+'&cb='+cb;
+      document.head.appendChild(sc);
+    });
   }
   function runner(ok,no){return new Proxy({},{get:function(_,k){
     if(k==='withSuccessHandler')return function(f){return runner(f,no)};
