@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宽中爱心义卖会 Excel 闯关</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 热闹、可爱、像校庆当天的操场
+   IDEA: 一条义卖街，每关是一个档口；答题就是在档口的 Excel 账本上记账
+   PICTURE: 横向卷动的校庆会场：教学楼、彩旗、20 个档口、饭桌和走动的人
+   COLOUR and TYPE: 喜庆红 + 阳光金 + Excel 绿；ZCOOL KuaiLe 标题，Noto Sans SC 内文
+   LAYOUT: 上方会场动画，下方账本答题区；窄屏时会场变矮 */
+:root{color-scheme:light;--red:#e0412f;--red2:#b8301f;--gold:#ffc83d;--xl:#1d6f42;--xl2:#e8f3ec;--ink:#2b1d14;--mut:#7a6553;--paper:#fffaf0;--bg:#ffe7b3;--line:#ead7b4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+.disp{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400}
+#stage{position:relative;height:300px;overflow:hidden;background:#9fdcff;border-bottom:6px solid var(--red2)}
+#world{position:absolute;left:0;top:0;height:300px;transition:transform 1.6s cubic-bezier(.45,.05,.3,1)}
+#scene{display:block;height:300px;transform-origin:0 0}
+#scene text{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif}
+#fx{position:absolute;inset:0;pointer-events:none}
+.topnav{position:absolute;right:max(1.5vw,10px);top:10px;z-index:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.topnav button{min-height:42px;padding:6px 16px;border-radius:99px;border:3px solid #fff;background:var(--xl);color:#fff;font:700 16px "Noto Sans SC",sans-serif;cursor:pointer;box-shadow:0 4px 0 #0f4a2a,0 6px 14px #0003}
+.topnav button:nth-child(2){background:#e0a91c;box-shadow:0 4px 0 #a47a10,0 6px 14px #0003}.topnav button:nth-child(3){background:#e84393;box-shadow:0 4px 0 #a8256a,0 6px 14px #0003}
+.topnav button:nth-child(4){background:#7d5ba6;box-shadow:0 4px 0 #553d75,0 6px 14px #0003}
+.topnav button:active{transform:translateY(3px)}.topnav button:focus-visible{outline:3px solid #2f7dd1;outline-offset:2px}
+.banner{position:absolute;left:34px;top:8px;background:var(--red);color:#fff;padding:6px 26px 8px;border-radius:6px;font-size:clamp(17px,2.6vw,28px);white-space:nowrap;box-shadow:0 4px 0 var(--red2),0 8px 18px #0003;z-index:2}
+.banner:before,.banner:after{content:"";position:absolute;top:8px;border:18px solid var(--red2);z-index:-1}
+.banner:before{left:-22px;border-left-color:transparent}.banner:after{right:-22px;border-right-color:transparent}
+.coin{position:absolute;font:900 22px "Noto Sans SC";color:#fff;background:var(--gold);color:var(--ink);padding:2px 12px;border-radius:99px;box-shadow:0 3px 0 #c9931a;animation:up 1.5s ease-out forwards;white-space:nowrap}
+@keyframes up{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{transform:translate(-50%,-20px) scale(1.15);opacity:1}100%{transform:translate(-50%,-110px);opacity:0}}
+/* svg 动画 */
+.wk{animation:wk var(--d) linear infinite;animation-delay:var(--dl)}
+.wk.r{animation-name:wkr}
+@keyframes wk{from{transform:translateX(-80px)}to{transform:translateX(var(--W))}}
+@keyframes wkr{from{transform:translateX(var(--W))}to{transform:translateX(-80px)}}
+.bob{animation:bob .38s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-2px)}}
+.lg{transform-box:fill-box;transform-origin:50% 0}
+.wk .lg.a,.walking .lg.a{animation:sw .38s ease-in-out infinite alternate}
+.wk .lg.b,.walking .lg.b{animation:sw .38s ease-in-out infinite alternate-reverse}
+@keyframes sw{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+.eat{animation:eat 1.4s ease-in-out infinite}
+@keyframes eat{50%{transform:translateY(2px)}}
+.cloud{animation:cl 90s linear infinite}
+@keyframes cl{from{transform:translateX(-300px)}to{transform:translateX(var(--W))}}
+.arrow{animation:ar .7s ease-in-out infinite alternate}
+@keyframes ar{to{transform:translateY(-8px)}}
+#avatar{transition:transform 1.6s cubic-bezier(.45,.05,.3,1)}
+.pop{animation:pop .5s}
+@keyframes pop{40%{transform:translateY(-10px)}}
+/* HUD */
+#hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(3vw,12px);background:var(--paper);border-bottom:2px solid var(--line)}
+.chip{background:#fff;border:2px solid var(--line);border-radius:12px;padding:4px 12px;white-space:nowrap}
+.chip b{color:var(--red)}
+.money{background:var(--gold);border-color:#e0a91c;font-weight:900;font-size:18px}
+.money.x2:after{content:" ×2";color:var(--red)}
+#hud[hidden]{display:none}
+#opp{background:#eaf4ff;border-color:#a8cdf0}
+.sp{flex:1}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 4px 0 var(--red2);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red2)}
+.btn.g{background:var(--xl);box-shadow:0 4px 0 #0f4a2a}
+.btn.w{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+.btn.s{min-height:36px;padding:4px 12px;font-size:14px}
+.btn:focus-visible,input:focus-visible,.cls:focus-visible{outline:3px solid #2f7dd1;outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+/* 面板 */
+#panel{max-width:1120px;margin:0 auto;padding:18px max(3vw,12px) 40px}
+.card{background:var(--paper);border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:0 6px 0 var(--line),0 10px 30px #b9862a22}
+h1,h2,h3{margin:0 0 10px;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4.4vw,44px);color:var(--red)}
+h2{font-size:clamp(22px,3vw,30px)}
+.mut{color:var(--mut);font-size:14px}
+label.f{display:block;font-weight:700;margin:16px 0 6px}
+.inp{width:100%;max-width:360px;font-size:18px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:#fff}
+.clsgrp{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.cls{min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:#fff;cursor:pointer;font-size:15px}
+.cls.on{background:var(--xl);color:#fff;border-color:var(--xl)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px}
+.mode{border:3px solid var(--line);border-radius:16px;padding:14px;background:#fff;cursor:pointer;text-align:left}
+.mode.on{border-color:var(--red);background:#fff1ec}
+.mode b{display:block;font-size:20px}
+.home{display:grid;gap:18px;max-width:780px;margin:0 auto}
+
+.rl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;counter-reset:r}
+.rl li{counter-increment:r;display:grid;grid-template-columns:34px 1fr;gap:2px 10px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.rl li:before{content:counter(r);grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900}
+.rl b{color:var(--red2)}.rl span{font-size:15px}
+.certimg{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 4px 14px #0003;margin:10px 0}
+#mbox:has(.certimg){max-width:860px}
+.adm td{cursor:default}
+.linkbtn{border:0;background:none;color:#2f7dd1;text-decoration:underline;cursor:pointer;font:inherit;padding:0 4px}
+#gate{position:fixed;inset:0;z-index:50;background:linear-gradient(#9fdcff,#ffe7b3);display:grid;place-items:center;padding:16px}
+#gate .gcard{background:#fffaf0;border-radius:22px;padding:30px;max-width:520px;width:100%;text-align:center;box-shadow:0 8px 0 var(--line),0 20px 50px #0003}
+#gate h1{color:var(--red);font:400 clamp(24px,4vw,32px)/1.2 "ZCOOL KuaiLe","Noto Sans SC",sans-serif;margin:8px 0 0}#gate .gsub{color:var(--xl);font-weight:900;font-size:18px;margin:4px 0 14px}
+#gate .gx{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:14px;background:var(--xl);color:#fff;font:900 32px Arial,sans-serif}
+#gate .gbtn{display:inline-block;margin:10px 0;background:var(--xl);color:#fff;font-weight:900;font-size:19px;padding:12px 26px;border-radius:14px;text-decoration:none;box-shadow:0 4px 0 #0f4a2a}
+#gate .gmut{color:var(--mut);font-size:13px}
+.xlbadge{display:inline-flex;align-items:center;gap:6px;margin-left:12px;vertical-align:middle;background:#1d6f42;color:#fff;border:2px solid #fff;border-radius:99px;padding:2px 12px 2px 4px;font:700 .62em "Noto Sans SC",sans-serif}
+.xlbadge i,.xlbar i{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:5px;background:#fff;color:#1d6f42;font:900 .9em/1 Arial,sans-serif;font-style:normal}
+.xltag{font-size:18px;margin:4px 0 8px}.xltag b{color:var(--xl)}
+.xlpath{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 6px}.xlpath>i{font-style:normal;color:var(--mut);font-weight:900}
+.xlpath span{display:grid;background:#fff;border:2px solid var(--mc);border-radius:12px;padding:4px 12px;line-height:1.3}.xlpath b{color:var(--mc)}.xlpath small{font-size:12px;color:var(--mut)}
+.xlrank{background:var(--xl2);border-color:#9fd8ad;color:#0f4a2a;font-weight:700}
+.xlbar{display:flex;align-items:center;gap:8px;background:#1d6f42;color:#fff;font-weight:700;font-size:13px;padding:5px 10px;border-radius:6px 6px 0 0}.xlbar+.sheet{border-radius:0 0 6px 6px}
+.gacct{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:700;margin-top:10px}
+.gdot{width:12px;height:12px;border-radius:50%;background:#bbb;flex:none}.gacct.ok{border-color:#27ae60}.gacct.ok .gdot{background:#27ae60}.gacct.no{border-color:var(--red)}.gacct.no .gdot{background:var(--red)}
+.mode.off{opacity:.55;cursor:not-allowed}.pklock{font-size:13px;background:#7a6553;color:#fff;border-radius:99px;padding:1px 8px;vertical-align:middle}.pklock:empty{display:none}
+.pkbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:10px}
+.pkbox #pkst{font-weight:900;padding:2px 10px;border-radius:99px}.pkbox #pkst.on{background:#d9f5df;color:#0f4a2a}.pkbox #pkst.off{background:#ffe0dc;color:#b8301f}
+.campus{margin-top:12px;border-radius:16px;overflow:hidden;border:3px solid #7d5ba6}.campus svg{display:block;width:100%;height:auto}
+.campus text{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif}
+.newb{animation:newb 1.2s ease-out 2}@keyframes newb{0%{opacity:.3;transform-box:fill-box}50%{opacity:1}}
+.lots{display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.lot{display:grid;gap:6px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;align-content:start}
+.lbar{height:10px;border-radius:99px;background:#eee;overflow:hidden}.lbar i{display:block;height:100%;background:linear-gradient(90deg,#7d5ba6,#e84393)}
+.dtab td{white-space:normal}.inp.sm{font-size:15px;padding:6px 10px;max-width:none}
+.small{display:flex;gap:6px;align-items:center}.small input{width:90px}
+.lovebadge{background:var(--lc);color:#fff;border-color:var(--lc);font-weight:900}
+.maps{display:grid;gap:16px;margin-top:12px}@media(min-width:900px){.maps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mapc{position:relative;background:#fff;border:3px solid var(--mc);border-radius:18px;padding:0 12px 14px;overflow:hidden}
+.mapc header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;background:var(--mc);color:#fff;margin:0 -12px;padding:10px 14px}
+.mapc header b{font:400 26px "ZCOOL KuaiLe","Noto Sans SC",sans-serif}.mapc header em{margin-left:auto;font-style:normal;font-size:13px;background:#fff3;padding:2px 10px;border-radius:99px}
+.mapc.lock{filter:grayscale(.85);opacity:.7}.mfn{margin:6px 0 0;font-size:13px}
+.mapc .mpath{position:absolute;left:0;right:0;top:90px;width:100%;height:340px}
+.nodes{position:relative;list-style:none;margin:0;padding:0;height:372px}
+.nd{position:absolute;display:grid;justify-items:center;gap:2px;transform:translate(-50%,0);text-align:center}
+.nd.n0{left:20%;top:6px}.nd.n1{left:62%;top:70px}.nd.n2{left:30%;top:136px}.nd.n3{left:70%;top:202px}.nd.n4{left:38%;top:262px}
+.nd button{width:58px;height:58px;border-radius:50%;border:4px solid #fff;background:var(--line);box-shadow:0 4px 0 #0002;font-size:26px;display:grid;place-items:center;cursor:default}
+.nd.done button{background:#d9f5df;border-color:#27ae60}.nd.cur button{background:var(--gold);border-color:var(--mc);cursor:pointer;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px #ffc83d55}}.nd small{font-size:12px;line-height:1.3;background:#fffc;border-radius:6px;padding:0 4px}
+.nd.done small:before{content:"✓ ";color:#27ae60;font-weight:900}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:40;background:var(--gold);color:var(--ink);font-weight:900;padding:10px 22px;border-radius:99px;box-shadow:0 4px 0 #c9931a,0 10px 24px #0003;animation:mi .3s}
+.items{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.items .btn.s{min-height:32px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.steps span{font-size:13px;padding:2px 10px;border-radius:99px;background:#fff;border:2px solid var(--line)}
+.steps .on{border-color:#7d5ba6;color:#7d5ba6;font-weight:700}.steps .ok{background:#d9f5df;border-color:#9fd8ad}
+.xl td.nx{background:repeating-linear-gradient(45deg,#fff,#fff 4px,#f3ecff 4px,#f3ecff 8px);color:#7d5ba6;text-align:center}
+.evt{background:#fff6d6;border:2px dashed #e0a91c;border-radius:12px;padding:8px 12px}
+.prow{flex-wrap:wrap}.prow .est{flex-basis:100%;font-size:13px}
+.rank{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.rank li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:8px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:10px;padding:5px 10px}
+.rank li.me{border-color:var(--gold);background:#fff8dc}.rank .no{width:24px;height:24px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:900;font-size:13px}
+.rank li:nth-child(1) .no{background:#ffc83d}.rank li:nth-child(2) .no{background:#d9d9d9}.rank li:nth-child(3) .no{background:#e8b48a}
+.board h3{margin:12px 0 4px}.sc{display:inline-block;min-width:38px;padding:1px 8px;border-radius:99px;background:#fff6d6;text-align:center}.sc.hi{background:#d9f5df;color:#0f4a2a}.sc.lo{background:#ffe0dc;color:#b8301f}
+select.inp{font-size:16px;min-height:44px}
+.err{color:var(--red);font-weight:700;min-height:1.5em;margin-top:8px}
+/* 题目 */
+.qtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tag{background:var(--red);color:#fff;border-radius:8px;padding:2px 10px;font-weight:700;font-size:14px}
+.tag.y{background:var(--xl)}
+.tag.o{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.stars{color:#e0a91c;letter-spacing:2px}
+.timer{position:relative;height:28px;border-radius:99px;background:#f0e2c6;overflow:hidden;margin:8px 0 14px}
+.timer i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#4cc46a,#a8e05f);border-radius:99px;transition:width .2s linear}
+.timer span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:14px}
+.timer.late i{background:linear-gradient(90deg,#ff9a3c,#ffcf3c);width:100%!important;animation:late 1s infinite alternate}
+@keyframes late{to{opacity:.6}}
+.ask{font-size:clamp(17px,2vw,20px);font-weight:700;margin:4px 0 12px}
+.scn{margin:0 0 8px;font-size:16px;background:#fff;border-left:5px solid var(--gold);border-radius:8px;padding:8px 12px}
+.scn b,.guide dt{display:inline-block;background:var(--gold);color:var(--ink);border-radius:6px;padding:0 8px;margin-right:8px;font-size:14px;font-weight:700}
+.qbody{display:grid;gap:14px;align-items:start}
+@media(min-width:900px){.qbody{grid-template-columns:minmax(230px,.72fr) minmax(0,1.6fr)}}
+.qcard{padding:14px 18px;font-size:15px}.qcard .qtop{margin-bottom:4px}.qcard .timer{height:22px;margin:4px 0 8px}.qcard .timer span{font-size:12px}
+.qcard .scn{font-size:14px;padding:6px 10px;margin-bottom:4px}.qcard .ask{font-size:16px;margin:2px 0 8px}
+.qcard .guide{padding:10px 12px}.qcard .guide dd{font-size:14px}.qcard .guide code{font-size:14px;padding:6px 8px}
+.qcard .xl{font-size:14px}.qcard .xl th,.qcard .xl td{padding:3px 8px;height:27px;min-width:68px}.qcard .xl th{min-width:28px}
+.qcard .fbar{margin-top:8px}.qcard .fx input{font-size:16px;padding:8px 10px}.qcard .btn{min-height:40px;padding:6px 16px}.qcard .fb{margin-top:6px}.qcard .tip{margin-top:4px;font-size:12px}
+#panel{padding-top:12px}
+.lcol{display:grid;gap:18px}
+.masc{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center}
+.bun{width:130px;height:130px}.bunb{animation:bb 1.3s ease-in-out infinite;transform-origin:80px 140px}
+@keyframes bb{50%{transform:scale(1.04,.96)}}
+.wave{transform-box:fill-box;transform-origin:20% 90%;animation:wv .9s ease-in-out infinite alternate}@keyframes wv{to{transform:rotate(-28deg)}}
+.bub{position:relative;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;min-height:96px}
+.bub:before{content:"";position:absolute;left:-14px;top:38px;border:7px solid transparent;border-right:10px solid var(--ink)}
+.bub p{margin:4px 0 0;font-size:17px;font-weight:700;line-height:1.5}
+.dots{display:flex;gap:6px;align-items:center;margin-left:auto}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--red)}
+.dress{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
+.prev{width:120px;height:156px;background:radial-gradient(circle at 50% 70%,#fff 0,#ffeecb 70%);border-radius:16px;border:2px solid var(--line)}
+.drow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.drow>span{width:40px;font-size:14px;font-weight:700}
+.sw.sm{width:30px;height:30px;border-radius:8px}.drow .cls{min-height:32px;padding:2px 10px;font-size:14px}
+@media(max-width:520px){.masc{grid-template-columns:90px 1fr}.bun{width:90px;height:90px}.dress{grid-template-columns:1fr}.prev{margin:0 auto}}
+.guide{margin:0;background:var(--xl2);border:2px solid #b9dcc6;border-radius:14px;padding:12px 14px}
+.guide dt{background:var(--xl);color:#fff;margin-top:10px}.guide dt:first-child{margin-top:0}
+.guide dd{margin:6px 0 0;font-size:15px}
+.guide code{display:block;background:#fff;border:1px solid #b9dcc6;border-radius:8px;padding:8px 10px;font:16px/1.4 Consolas,"Courier New",monospace;color:var(--xl);overflow-wrap:anywhere}
+.sheet{overflow-x:auto;border:1px solid #c8c8c8;border-radius:6px;background:#fff;max-width:100%}
+table.xl{border-collapse:collapse;font-size:15px;user-select:none}
+.xl th,.xl td{border:1px solid #d6d6d6;padding:5px 10px;min-width:84px;height:32px;white-space:nowrap}
+.xl th{background:#f2f2f2;color:#555;font-weight:400;font-size:13px;min-width:34px}
+.xl td{cursor:cell}
+.xl td.n{text-align:right;font-variant-numeric:tabular-nums}
+.xl td.h{background:var(--xl2);font-weight:700}
+.xl td:hover{background:#fff6d6}
+.xl td.t{outline:3px solid var(--xl);outline-offset:-3px;background:#fffbe0;text-align:center;font-weight:900;color:var(--xl)}
+.xl td.t.ok{background:#d9f5df}
+.xl td.sel{background:#d8e9ff}
+.pal{margin-top:8px;display:grid;gap:5px}
+.prow2{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.prow2>span{font-size:12px;font-weight:700;color:var(--mut);width:30px}
+.pk{min-width:34px;min-height:32px;padding:2px 8px;border-radius:8px;border:2px solid var(--line);background:#fff;font:700 14px/1 Consolas,"Courier New",monospace;cursor:pointer;color:var(--ink)}
+.pk:hover{border-color:var(--xl);background:var(--xl2)}.pk:active{transform:translateY(1px)}
+.pk.fn{color:var(--xl)}.pk.hot{background:#fff6d6;border-color:#e0a91c}.pk.del{color:var(--red)}
+.fbar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.fx{display:flex;flex:1 1 360px;align-items:center;border:2px solid var(--xl);border-radius:10px;background:#fff;overflow:hidden}
+.fx b{background:var(--xl);color:#fff;padding:0 12px;align-self:stretch;display:grid;place-items:center;font-style:italic}
+.fx span{padding:0 10px;color:var(--xl);font-weight:900;border-right:1px solid #ccc}
+.fx input{flex:1;border:0;padding:12px;font:18px/1.2 Consolas,"Courier New",monospace;outline:0}
+.fb{margin-top:12px;min-height:1.6em;font-weight:700}
+.fb.no{color:var(--red)}.fb.ok{color:var(--xl)}
+.hint{margin-top:10px;background:#fff6d6;border:2px dashed #e0a91c;border-radius:12px;padding:8px 12px;font-family:Consolas,monospace,"Noto Sans SC"}
+.shake{animation:shk .35s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.tip{font-size:13px;color:var(--mut);margin-top:6px}
+/* 弹窗 */
+#modal{position:fixed;inset:0;background:#2b1d1499;display:none;padding:16px;z-index:20;overflow:auto}
+#modal.on{display:grid}
+#mbox{margin:auto;background:var(--paper);border-radius:22px;max-width:680px;width:100%;padding:clamp(18px,3vw,30px);box-shadow:0 10px 0 var(--line),0 20px 50px #0005;animation:mi .35s}
+@keyframes mi{from{transform:scale(.85);opacity:0}}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.big{font-size:clamp(36px,6vw,56px);color:var(--red);font-weight:900;line-height:1}
+.sw{width:40px;height:40px;border-radius:10px;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw.on{box-shadow:0 0 0 3px var(--ink)}
+.plist{display:grid;gap:6px;margin-top:6px}
+.prow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:6px 10px;border:2px solid var(--line)}
+.prow span{flex:1}
+.prow b{width:80px;text-align:right;white-space:nowrap}
+.songs{display:grid;gap:8px}
+.song{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;min-height:44px}
+.song.on{border-color:var(--xl);background:var(--xl2);font-weight:700}
+.peers{display:grid;gap:8px;margin:12px 0}
+.peer{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.code{font-size:44px;letter-spacing:10px;font-weight:900;color:var(--xl)}
+/* 奖状 */
+.cert{position:relative;background:#fffdf5;border:10px solid var(--red);outline:4px solid var(--gold);outline-offset:-20px;border-radius:8px;padding:44px 34px 30px;text-align:center}
+.cert h2{font-size:clamp(40px,7vw,64px);color:var(--red);letter-spacing:12px;margin-bottom:4px}
+.cert .tt{display:inline-block;background:var(--gold);padding:4px 18px;border-radius:99px;font-weight:900;margin-bottom:14px}
+.cert p{font-size:17px;margin:8px 0;line-height:1.8}
+.cert .nm{font-size:28px;color:var(--red2);border-bottom:2px solid var(--ink);padding:0 10px}
+.seal{position:absolute;right:28px;bottom:26px;width:86px;height:86px;border-radius:50%;border:3px solid var(--red);color:var(--red);display:grid;place-items:center;font-size:13px;transform:rotate(-14deg);line-height:1.2;opacity:.85}
+.sign{display:flex;justify-content:space-between;margin-top:22px;font-size:14px;color:var(--mut);padding-right:100px}
+.cf{position:fixed;top:-20px;width:10px;height:16px;z-index:30;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;text-align:center;margin:14px 0}
+.vs>div{background:#fff;border-radius:16px;padding:14px;border:3px solid var(--line)}
+.vs .win{border-color:var(--gold);background:#fff8dc}
+@media(max-width:600px){.xlbadge{display:none}.topnav{top:auto;bottom:8px;right:8px}.topnav button{min-height:36px;padding:4px 10px;font-size:13px}.banner{font-size:16px;padding:4px 14px}.xl th,.xl td{min-width:64px;padding:4px 6px;font-size:13px}.cert{padding:34px 16px 24px}.seal{width:66px;height:66px;font-size:11px;right:14px}.sign{padding-right:70px}}
+@media(prefers-reduced-motion:reduce){.wk,.cloud,.bob,.eat,.arrow,.lg{animation:none!important}#world,#avatar{transition:none}}
+</style>
+<script>
+/* 程式出错时，把原因显示在画面下方，方便截图 */
+(function(){function show(m){try{var d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff0ee;border:2px solid #e0412f;color:#b8301f;padding:8px 12px;border-radius:10px;font:14px/1.5 sans-serif;white-space:pre-wrap;max-height:40vh;overflow:auto';(document.body||document.documentElement).appendChild(d)}
+  d.textContent+=(d.textContent?'\n':'程式出错（请把这个画面截图给负责老师）：\n')+m}catch(e){}}
+ window.__report=show;
+ window.addEventListener('error',function(e){show((e.message||'未知错误')+(e.lineno?'（第 '+e.lineno+' 行）':''))});
+ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('未处理的错误：'+(r&&r.message||r))});
+ window.addEventListener('load',function(){if(!window.__fairOK)show('游戏程式没有完整载入。请检查 Apps Script 里的 index.html 是否完整贴上（最后一行应该是 </html>），再重新部署新版本。')});})();
+</script>
+</head>
+<body>
+<section id="stage"><div id="world"><svg id="scene" xmlns="http://www.w3.org/2000/svg"></svg><div id="fx"></div></div><div class="banner disp">新山宽中大手牵小手爱心义卖会<span class="xlbadge"><i>X</i>Excel 达人闯关</span></div><nav class="topnav" aria-label="功能"><button id="tRules">游戏玩法</button><button id="tBoard">班级排行榜</button><button id="tDress">角色装扮</button><button id="tCampus">爱心建校</button></nav></section>
+<div id="hud" hidden></div>
+<main id="panel"></main>
+<div id="modal"><div id="mbox"></div></div>
+<script src="config.js"></script>
+<script>
+/* GitHub 版：用学校 Google 账号登入（经由 Apps Script 发通行证），再用 fetch 调用 Apps Script 后台 */
+(function(){
+  var C=window.FAIR_CFG||{},KEY='kh-fair-token',Q=new URLSearchParams(location.search);
+  function getTok(){try{return sessionStorage.getItem(KEY)||''}catch(e){return window.__tok||''}}
+  function setTok(t){try{if(t)sessionStorage.setItem(KEY,t);else sessionStorage.removeItem(KEY)}catch(e){}window.__tok=t}
+  var m=location.hash.match(/^#t=(.+)$/);
+  if(m){setTok(decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}
+  function loginUrl(){return C.LOGIN_URL+'?login=1'+(Q.get('page')==='teacher'?'&page=teacher':'')}
+  window.FAIR_LOGOUT=function(){setTok('');location.href='https:'+'\/\/accounts.google.com\/AccountChooser?continue='+encodeURIComponent(loginUrl())};
+  function gate(msg){
+    function draw(){if(document.getElementById('gate'))return;var d=document.createElement('div');d.id='gate';
+      d.innerHTML='<div class="gcard"><div class="gx">X</div><h1>新山宽中大手牵小手爱心义卖会</h1><p class="gsub">Excel 达人闯关</p>'+
+        '<p>'+(msg||'请先用学校 Google 账号（foonyew.edu.my）登入。')+'</p>'+
+        (C.LOGIN_URL?'<a class="gbtn" id="gbtn" href="'+loginUrl()+'">用学校 Google 账号登入</a>':'<p class="gmut">网站设定中，请稍后再来。</p>')+
+        '<p class="gmut">账号和密码由 Google 验证，本网站不会看到你的密码。</p></div>';
+      document.body.appendChild(d)}
+    if(document.body)draw();else document.addEventListener('DOMContentLoaded',draw)}
+  window.FAIR_GATE=gate;
+  if(!C.API_URL||!C.LOGIN_URL||!getTok()){gate();return}
+  function call(fn,args){
+    return fetch(C.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args,t:getTok()})})
+      .then(function(r){return r.json()})
+      .then(function(j){if(j.err==='AUTH'){setTok('');gate('登入已过期，请重新登入。');throw new Error('AUTH')}if(j.err)throw new Error(j.err);return j.v});
+  }
+  function runner(ok,no){return new Proxy({},{get:function(_,k){
+    if(k==='withSuccessHandler')return function(f){return runner(f,no)};
+    if(k==='withFailureHandler')return function(f){return runner(ok,f)};
+    return function(){var a=[].slice.call(arguments);call(k,a).then(function(v){if(k==='whoami'&&v)v.url=C.LOGIN_URL+'?login=1';ok&&ok(v)},function(e){no&&no(e)})}}})}
+  window.google={script:{run:runner(null,null),url:{getLocation:function(cb){var p={};Q.forEach(function(v,k){p[k]=v});cb({parameter:p,hash:''})}}}};
+})();
+</script>
+<script>
+/* Google Apps Script 转接层：把游戏用到的 账号 / 资料库 / 连线 / 下载 接到 Google */
+(function(){
+  if(!(window.google&&google.script&&google.script.run))return;
+  const call=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
+  const WHO=call('whoami').catch(()=>({email:'',school:false,admin:false}));
+  try{google.script.url.getLocation(l=>{if(l&&l.parameter&&l.parameter.page==='teacher')location.hash='teacher'})}catch(e){}
+
+  const user=WHO.then(w=>({id:async()=>w.email||null,email:async()=>w.email||null,isOwner:async()=>!!w.admin,canEdit:async()=>!!w.admin,me:async()=>({id:w.email||null,email:w.email||null,name:'',isOwner:!!w.admin,canEdit:!!w.admin})}));
+
+  /* 资料库：学生写自己的纪录，老师读全部 */
+  const db=WHO.then(w=>{if(!w.school)return null;
+    const rec=d=>{const p=(d&&d.players)||{};const k=Object.keys(p)[0];return k?p[k]:null};
+    return{
+      doc:path=>{const id=path.split('/')[1];return{
+        get:async()=>({exists:true,data:()=>({players:{}})}),
+        set:async d=>{const r=rec(d);if(r)return call('saveFund',r);if(w.admin)return call('deleteFund',id)},
+        update:async d=>{const r=rec(d);if(r)return call('saveFund',r)},
+        delete:async()=>call('deleteFund',id)}},
+      collection:()=>({onSnapshot:(next,err)=>{let stop=false,tm=null;
+        const pull=()=>call('getFunds').then(rows=>{if(stop)return;next({docs:rows.map(r=>({id:r.email,exists:true,data:()=>({players:{[r.email]:r}})}))});tm=setTimeout(pull,10000)}).catch(e=>{if(!stop&&err)err({code:'unavailable',message:String(e)})});
+        pull();return()=>{stop=true;clearTimeout(tm)}}})}});
+
+  /* 双人连线：每 2.5 秒同步一次 */
+  const TAB='t'+Math.random().toString(36).slice(2,10);
+  const room=WHO.then(w=>{if(!w.school)return null;
+    return{join:async name=>{let pres={},peers=[],subs=[],alive=true,tm=null,dirty=null;
+      const fmt=list=>list.map(x=>({peer:x.peer,sameTab:x.peer===TAB,isMe:x.email===w.email,kind:'viewer',guest:false,by:null,presence:Object.freeze({...x.presence}),updatedAt:Date.now()}));
+      const sync=async()=>{if(!alive)return;clearTimeout(tm);
+        try{const list=await call('pkSync',name,TAB,pres);if(!alive)return;peers=fmt(list);subs.forEach(f=>{try{f({peers})}catch(e){}})}catch(e){}
+        if(alive)tm=setTimeout(sync,2500)};
+      await sync();
+      return{name,peers:()=>peers,
+        presence:async p=>{for(const k in p){if(p[k]===null)delete pres[k];else pres[k]=p[k]}clearTimeout(dirty);dirty=setTimeout(sync,300)},
+        onPeers:f=>{subs.push(f);setTimeout(()=>f({peers}),0);return()=>{subs=subs.filter(x=>x!==f)}},
+        connected:()=>alive,emit:async()=>{},on:()=>()=>{},
+        leave:async()=>{alive=false;clearTimeout(tm);try{await call('pkSync',name,TAB,null)}catch(e){}}}}}});
+  addEventListener('pagehide',()=>{});
+
+  /* 下载 */
+  const downloads={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b),a=document.createElement('a');
+    a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
+
+  window.claude={use:async n=>n==='user'?user:n==='db'?db:n==='room'?room:n==='downloads'?downloads:null};
+})();
+</script>
+<script>
+{
+/* ===== 公式引擎 ===== */
+const XE=function(code){this.code=code};
+function xerr(c){throw new XE(c)}
+function normF(s){
+  s=String(s).replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  return s.replace(/[“”„″]/g,'"').replace(/[‘’]/g,"'").replace(/，|、/g,',').replace(/（/g,'(').replace(/）/g,')').replace(/；/g,',').replace(/：/g,':').replace(/　/g,' ').trim();
+}
+function tokenize(s){
+  const t=[];let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(/\s/.test(c)){i++;continue}
+    if(c==='"'){let j=i+1,v='';while(j<s.length){if(s[j]==='"'){if(s[j+1]==='"'){v+='"';j+=2;continue}break}v+=s[j++]}
+      if(j>=s.length)xerr('引号没有关好');t.push({k:'str',v});i=j+1;continue}
+    let m=s.slice(i).match(/^\d+(\.\d+)?/);
+    if(m){t.push({k:'num',v:parseFloat(m[0])});i+=m[0].length;continue}
+    m=s.slice(i).match(/^\$?([A-Za-z]{1,2})\$?(\d+)(?![A-Za-z0-9_(])/);
+    if(m){t.push({k:'ref',v:m[1].toUpperCase()+m[2]});i+=m[0].length;continue}
+    m=s.slice(i).match(/^[A-Za-z_][A-Za-z0-9_.]*/);
+    if(m){t.push({k:'id',v:m[0].toUpperCase()});i+=m[0].length;continue}
+    m=s.slice(i).match(/^(<=|>=|<>|[-+*/^&=<>(),:%])/);
+    if(m){t.push({k:'op',v:m[0]});i+=m[0].length;continue}
+    xerr('看不懂的符号「'+c+'」');
+  }
+  return t;
+}
+function parse(src){
+  const t=tokenize(src);let p=0;
+  const pk=()=>t[p],is=v=>t[p]&&t[p].k==='op'&&t[p].v===v;
+  const eat=v=>{if(!is(v))xerr(v===')'?'括号 ( ) 数量不对':'这里少了「'+v+'」');p++};
+  function cmp(){let a=cat();while(t[p]&&t[p].k==='op'&&['=','<>','<','>','<=','>='].includes(t[p].v)){const o=t[p++].v;a={k:'bin',o,a,b:cat()}}return a}
+  function cat(){let a=add();while(is('&')){p++;a={k:'bin',o:'&',a,b:add()}}return a}
+  function add(){let a=mul();while(is('+')||is('-')){const o=t[p++].v;a={k:'bin',o,a,b:mul()}}return a}
+  function mul(){let a=pow();while(is('*')||is('/')){const o=t[p++].v;a={k:'bin',o,a,b:pow()}}return a}
+  function pow(){let a=un();while(is('^')){p++;a={k:'bin',o:'^',a,b:un()}}return a}
+  function un(){if(is('-')){p++;return{k:'neg',a:un()}}if(is('+')){p++;return un()}let a=prim();if(is('%')){p++;a={k:'bin',o:'/',a,b:{k:'num',v:100}}}return a}
+  function prim(){
+    const x=pk();if(!x)xerr('公式还没写完');
+    if(x.k==='num'||x.k==='str'){p++;return x}
+    if(x.k==='ref'){p++;if(is(':')){p++;const y=pk();if(!y||y.k!=='ref')xerr('范围要写成 B2:B6 这样');p++;return{k:'rng',a:x.v,b:y.v}}return x}
+    if(x.k==='id'){p++;
+      if(is('(')){p++;const args=[];
+        if(!is(')')){do{if(is(',')||is(')')){args.push({k:'empty'})}else args.push(cmp())}while(is(',')&&++p)}
+        eat(')');return{k:'fn',n:x.v,args}}
+      if(x.v==='TRUE'||x.v==='FALSE')return{k:'bool',v:x.v==='TRUE'};
+      xerr('#NAME?');}
+    if(is('(')){p++;const e=cmp();eat(')');return e}
+    xerr('这里多了「'+x.v+'」');
+  }
+  const e=cmp();if(p<t.length)xerr(t[p].v===')'?'括号 ( ) 数量不对':'这里多了「'+t[p].v+'」');
+  return e;
+}
+const colN=s=>{let n=0;for(const c of s)n=n*26+c.charCodeAt(0)-64;return n};
+const colL=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
+const splitRef=r=>{const m=r.match(/^([A-Z]+)(\d+)$/);return[colN(m[1]),+m[2]]};
+function isRange(v){return v&&v.R}
+function num(v){
+  if(isRange(v))v=scal(v);
+  if(v==null||v==='')return 0;if(typeof v==='boolean')return v?1:0;if(typeof v==='number')return v;
+  const n=Number(v);if(v!==''&&!isNaN(n))return n;xerr('#VALUE!');
+}
+function scal(v){if(isRange(v)){if(v.c.length===1&&v.c[0].length===1)return v.c[0][0];xerr('#VALUE!')}return v}
+function bool(v){v=scal(v);if(typeof v==='boolean')return v;if(typeof v==='number'||v==null)return !!v;
+  const u=String(v).toUpperCase();if(u==='TRUE')return true;if(u==='FALSE')return false;xerr('#VALUE!')}
+function flat(args,numOnly){const o=[];for(const a of args){if(isRange(a)){for(const r of a.c)for(const v of r)if(typeof v==='number')o.push(v);else if(!numOnly&&typeof v==='boolean')o.push(v)}else o.push(a)}return o}
+function cmpV(a,b){
+  a=scal(a);b=scal(b);
+  if(a==null)a=typeof b==='string'?'':0;if(b==null)b=typeof a==='string'?'':0;
+  const ta=typeof a,tb=typeof b;
+  if(ta===tb){if(ta==='string'){a=a.toLowerCase();b=b.toLowerCase()}return a<b?-1:a>b?1:0}
+  const rank={number:0,string:1,boolean:2};return rank[ta]-rank[tb];
+}
+function evalF(formula,sheet){
+  const ast=parse(formula);
+  const cell=r=>{const v=sheet[r];return v===undefined?null:v};
+  function ev(n){
+    switch(n.k){
+      case'num':case'str':case'bool':return n.v;
+      case'empty':return null;
+      case'ref':return cell(n.v);
+      case'rng':{const[a1,b1]=splitRef(n.a),[a2,b2]=splitRef(n.b);const c=[];
+        for(let r=Math.min(b1,b2);r<=Math.max(b1,b2);r++){const row=[];for(let q=Math.min(a1,a2);q<=Math.max(a1,a2);q++)row.push(cell(colL(q)+r));c.push(row)}return{R:1,c}}
+      case'neg':return -num(ev(n.a));
+      case'bin':{const a=ev(n.a),b=ev(n.b);
+        switch(n.o){case'+':return num(a)+num(b);case'-':return num(a)-num(b);case'*':return num(a)*num(b);
+          case'/':{const d=num(b);if(d===0)xerr('#DIV/0!');return num(a)/d}
+          case'^':return Math.pow(num(a),num(b));
+          case'&':{const f=v=>{v=scal(v);return v==null?'':typeof v==='boolean'?(v?'TRUE':'FALSE'):String(v)};return f(a)+f(b)}
+          case'=':return cmpV(a,b)===0;case'<>':return cmpV(a,b)!==0;case'<':return cmpV(a,b)<0;
+          case'>':return cmpV(a,b)>0;case'<=':return cmpV(a,b)<=0;case'>=':return cmpV(a,b)>=0}}
+      case'fn':return fn(n.n,n.args);
+    }
+  }
+  function need(args,lo,hi){if(args.length<lo||args.length>hi)xerr('函数 参数数量不对')}
+  function fn(name,A){
+    const E=()=>A.map(ev);
+    switch(name){
+      case'IF':{need(A,2,3);return bool(ev(A[0]))?ev(A[1]):(A[2]?ev(A[2]):false)}
+      case'AND':{const v=flat(E());if(!v.length)xerr('#VALUE!');return v.every(bool)}
+      case'OR':{const v=flat(E());if(!v.length)xerr('#VALUE!');return v.some(bool)}
+      case'NOT':need(A,1,1);return !bool(ev(A[0]));
+      case'SUM':return flat(E(),1).reduce((s,v)=>s+num(v),0);
+      case'AVERAGE':{const v=flat(E(),1).map(num);if(!v.length)xerr('#DIV/0!');return v.reduce((s,x)=>s+x,0)/v.length}
+      case'COUNT':return flat(E(),1).filter(v=>typeof v==='number').length;
+      case'MAX':{const v=flat(E(),1).map(num);return v.length?Math.max(...v):0}
+      case'MIN':{const v=flat(E(),1).map(num);return v.length?Math.min(...v):0}
+      case'LARGE':case'SMALL':{need(A,2,2);const r=ev(A[0]),k=Math.floor(num(ev(A[1])));
+        const v=flat([r],1).map(num).sort((x,y)=>name==='LARGE'?y-x:x-y);if(k<1||k>v.length)xerr('#NUM!');return v[k-1]}
+      case'RANK':case'RANK.EQ':{need(A,2,3);const x=num(ev(A[0])),r=ev(A[1]);if(!isRange(r))xerr('RANK 的第二个参数要是范围');
+        const v=flat([r],1);if(!v.includes(x))xerr('#N/A');const asc=A[2]&&A[2].k!=='empty'&&num(ev(A[2]))!==0;
+        return 1+v.filter(y=>asc?y<x:y>x).length}
+      case'VLOOKUP':{need(A,3,4);const look=scal(ev(A[0])),t=ev(A[1]);if(!isRange(t))xerr('VLOOKUP 的第二个参数要是表格范围');
+        const col=Math.floor(num(ev(A[2])));if(col<1)xerr('#VALUE!');if(col>t.c[0].length)xerr('#REF!');
+        const approx=A[3]&&A[3].k!=='empty'?bool(ev(A[3])):true;
+        if(!approx){for(const row of t.c)if(row[0]!=null&&cmpV(row[0],look)===0)return row[col-1];xerr('#N/A')}
+        let hit=null;for(const row of t.c){if(row[0]==null)continue;if(typeof row[0]!==typeof look)continue;if(cmpV(row[0],look)<=0)hit=row;else break}
+        if(!hit)xerr('#N/A');return hit[col-1]}
+      case'ROUND':need(A,1,2);{const d=A[1]?num(ev(A[1])):0,f=Math.pow(10,d);return Math.round(num(ev(A[0]))*f)/f}
+      case'ABS':need(A,1,1);return Math.abs(num(ev(A[0])));
+      default:xerr('#NAME?');
+    }
+  }
+  return scal(ev(ast));
+}
+/* 安全执行：返回 {v} 或 {err} */
+function run(formula,sheet){
+  try{let f=normF(formula);if(!f.startsWith('='))return{err:'NOEQ'};f=f.slice(1);if(!f.trim())return{err:'公式还没写完'};
+    return{v:evalF(f,sheet)}}catch(e){if(e instanceof XE)return{err:e.code};return{err:'公式有错误'}}
+}
+const same=(a,b)=>{if(typeof a==='number'&&typeof b==='number')return Math.abs(a-b)<1e-6;
+  if(a==null||b==null)return a==b;return String(a).trim().toLowerCase()===String(b).trim().toLowerCase()};
+function fmtV(v){if(v==null)return'';if(typeof v==='boolean')return v?'TRUE':'FALSE';
+  if(typeof v==='number')return Number.isInteger(v)?String(v):String(Math.round(v*100)/100);return String(v)}
+
+/* ===== 随机数 ===== */
+function RNG(seed){let a=seed>>>0;const f=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const R={f,i:(x,y)=>x+Math.floor(f()*(y-x+1)),p:a=>a[Math.floor(f()*a.length)],
+    sh:a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(f()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}};
+  R.d=(x,y,n)=>{const s=new Set();while(s.size<n)s.add(R.i(x,y));return R.sh([...s])};return R}
+function hashStr(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+
+/* ===== 题型 ===== */
+const PPL=['小明','美玲','志强','佩琪','家豪','慧敏','俊杰','欣怡','子轩','嘉欣','伟杰','诗婷'];
+const WEEK=['一','二','三','四','五','六','日'];
+function grid(rows){const s={};rows.forEach((r,ri)=>r.forEach((v,ci)=>{if(v!==''&&v!=null)s[colL(ci+1)+(ri+1)]=v}));return s}
+const r2=x=>Math.round(x*100)/100;
+const HINT={
+  '+':'加法：=储存格+储存格，例如 =B5+C5',
+  '-':'减法：=储存格-储存格，例如 =B5-C5',
+  '*':'乘法用 * 号：=储存格*储存格，例如 =B5*C5',
+  '/':'除法用 / 号：=储存格/储存格，例如 =B5/C5',
+  mix:'先算括号：=(储存格-储存格)*储存格',
+  SUM:'=SUM(开始储存格:结束储存格)，例如 =SUM(B2:B9)',
+  MAX:'=MAX(范围)，找出最大值',MIN:'=MIN(范围)，找出最小值',
+  LARGE:'=LARGE(范围, 第几大)，例如 =LARGE(B2:B9,2)',
+  SMALL:'=SMALL(范围, 第几小)，例如 =SMALL(B2:B9,3)',
+  MAXMIN:'相差 = 最大值 − 最小值：=MAX(范围)-MIN(范围)',
+  SUMSUB:'先用 SUM 加总，再减去另一个储存格：=SUM(范围)-储存格',
+  IF:'=IF(条件, 条件成立时, 不成立时)，文字要用 "双引号"',
+  IFC:'=IF(条件, 成立时的算式, 0)，成立时可以放算式，例如 60-B9',
+  MIF:'多重IF：=IF(条件1,"结果1",IF(条件2,"结果2","结果3"))',
+  AND:'=IF(AND(条件1,条件2),"成立","不成立")，两个条件都要成立',
+  OR:'=IF(OR(条件1,条件2),"成立","不成立")，其中一个成立就可以',
+  RANK:'=RANK(这个数字, $B$2:$B$9)，范围可加 $ 锁定',
+  VLOOKUP:'=VLOOKUP(要找的值, 表格范围, 第几栏, FALSE)  FALSE = 精确查找',
+  VLOOKUP2:'=VLOOKUP(要找的值, 表格范围, 第几栏, TRUE)  TRUE = 近似查找（表格第一栏要由小到大）'
+};
+/* 每个生成器：(R, items) => {sheet, target, ask, ans, req, diff, hint, fixed?} */
+const GEN={
+ add(R,it){const k=R.i(4,6);it=it.slice(0,k);const r=R.i(2,k+1);
+  return{diff:1,fn:'加法 +',sheet:grid([['食物','早上售出(份)','下午售出(份)','全天售出(份)'],...it.map(x=>[x.n,R.i(8,60),R.i(8,60),''])]),
+   target:'D'+r,ask:`「${it[r-2].n}」早上和下午一共售出多少份？`,ans:`=B${r}+C${r}`,req:['+'],hint:HINT['+'],m:{it:it[r-2].n}}},
+ sub(R,it){const k=R.i(4,6);it=it.slice(0,k);const r=R.i(2,k+1);
+  return{diff:1,fn:'减法 −',sheet:grid([['食物','销售额(RM)','进货成本(RM)','利润(RM)'],...it.map(x=>{const s=R.i(90,420);return[x.n,s,R.i(30,s-25),'']})]),
+   target:'D'+r,ask:`算出「${it[r-2].n}」的利润。（利润 = 销售额 − 进货成本）`,ans:`=B${r}-C${r}`,req:['-'],hint:HINT['-'],m:{it:it[r-2].n}}},
+ mul(R,it){const k=R.i(4,6);it=it.slice(0,k);const r=R.i(2,k+1);
+  return{diff:1,fn:'乘法 ×',sheet:grid([['食物','单价(RM)','售出数量','销售额(RM)'],...it.map(x=>[x.n,x.p,R.i(10,80),''])]),
+   target:'D'+r,ask:`算出「${it[r-2].n}」的销售额。（销售额 = 单价 × 售出数量）`,ans:`=B${r}*C${r}`,req:['*'],hint:HINT['*'],m:{it:it[r-2].n}}},
+ div(R,it){const k=R.i(4,6);it=it.slice(0,k);const r=R.i(2,k+1);
+  return{diff:1,fn:'除法 ÷',sheet:grid([['进货食材','进货总成本(RM)','进货份数','每份成本(RM)'],...it.map(x=>{const q=R.i(2,10)*5;return[x.n,r2(x.c*q),q,'']})]),
+   target:'D'+r,ask:`算出「${it[r-2].n}」每一份的进货成本。（每份成本 = 总成本 ÷ 份数）`,ans:`=B${r}/C${r}`,req:['/'],hint:HINT['/'],m:{it:it[r-2].n}}},
+ mix(R,it){const k=R.i(4,5);it=it.slice(0,k);const r=R.i(2,k+1);
+  return{diff:2,fn:'混合运算',sheet:grid([['食物','售价(RM)','成本(RM)','售出数量','总利润(RM)'],...it.map(x=>[x.n,x.p,x.c,R.i(10,60),''])]),
+   target:'E'+r,ask:`算出「${it[r-2].n}」的总利润。（总利润 = (售价 − 成本) × 售出数量）`,ans:`=(B${r}-C${r})*D${r}`,req:['-','*'],hint:HINT.mix,m:{it:it[r-2].n}}},
+ sum(R,it){const k=R.i(5,6);it=it.slice(0,k);
+  if(R.f()<.5)return{diff:1,fn:'SUM',sheet:grid([['食物','售出数量(份)'],...it.map(x=>[x.n,R.i(10,90)]),['总售出','']]),
+   target:'B'+(k+2),ask:'用 SUM 算出这个档口所有食物一共售出多少份。',ans:`=SUM(B2:B${k+1})`,req:['SUM'],hint:HINT.SUM,m:{v:'a'}};
+  return{diff:2,fn:'SUM',sheet:grid([['食物','第一天','第二天','第三天'],...it.map(x=>[x.n,R.i(5,50),R.i(5,50),R.i(5,50)]),['三天总销量','','','']]),
+   target:'B'+(k+2),ask:'用 SUM 算出三天里所有食物的总销量（整个表格的数量）。',ans:`=SUM(B2:D${k+1})`,req:['SUM'],hint:HINT.SUM,m:{v:'b'}}},
+ max(R,it){const k=R.i(5,6);it=it.slice(0,k);
+  return{diff:1,fn:'MAX',sheet:grid([['食物','销售额(RM)'],...it.map(x=>[x.n,R.i(40,400)]),['最高销售额','']]),
+   target:'B'+(k+2),ask:'用 MAX 找出最高的销售额。',ans:`=MAX(B2:B${k+1})`,req:['MAX'],hint:HINT.MAX}},
+ min(R,it){const k=R.i(5,6);it=it.slice(0,k);
+  return{diff:1,fn:'MIN',sheet:grid([['食物','剩余库存(份)'],...it.map(x=>[x.n,R.i(2,60)]),['最少库存','']]),
+   target:'B'+(k+2),ask:'用 MIN 找出哪个食物库存最少（显示最少的数量）。',ans:`=MIN(B2:B${k+1})`,req:['MIN'],hint:HINT.MIN}},
+ large(R,it){const k=R.i(5,6);it=it.slice(0,k);const n=R.i(2,3);const v=R.d(30,500,k);
+  return{diff:2,fn:'LARGE',sheet:grid([['食物','销售额(RM)'],...it.map((x,i)=>[x.n,v[i]]),[`第${n}高销售额`,'']]),
+   target:'B'+(k+2),ask:`用 LARGE 找出第 ${n} 高的销售额。`,ans:`=LARGE(B2:B${k+1},${n})`,req:['LARGE'],hint:HINT.LARGE,m:{n}}},
+ small(R,it){const k=R.i(5,6);it=it.slice(0,k);const n=R.i(2,3);const v=R.d(5,80,k);
+  return{diff:2,fn:'SMALL',sheet:grid([['食物','售出数量(份)'],...it.map((x,i)=>[x.n,v[i]]),[`第${n}少销量`,'']]),
+   target:'B'+(k+2),ask:`用 SMALL 找出第 ${n} 少的售出数量。`,ans:`=SMALL(B2:B${k+1},${n})`,req:['SMALL'],hint:HINT.SMALL,m:{n}}},
+ maxmin(R,it){const k=R.i(5,6);it=it.slice(0,k);
+  return{diff:2,fn:'MAX − MIN',sheet:grid([['食物','售出数量(份)'],...it.map(x=>[x.n,R.i(5,95)]),['最多与最少相差','']]),
+   target:'B'+(k+2),ask:'卖得最多和卖得最少的食物相差多少份？请用 MAX 和 MIN。',ans:`=MAX(B2:B${k+1})-MIN(B2:B${k+1})`,req:['MAX','MIN','-'],hint:HINT.MAXMIN}},
+ sumsub(R,it){const k=R.i(4,6);it=it.slice(0,k);
+  return{diff:2,fn:'SUM 与减法',sheet:grid([['食物','销售额(RM)'],...it.map(x=>[x.n,R.i(40,300)]),['摊位租金',R.i(2,8)*10],['净收入','']]),
+   target:'B'+(k+3),ask:'净收入 = 全部销售额的总和 − 摊位租金。请用 SUM 计算。',ans:`=SUM(B2:B${k+1})-B${k+2}`,req:['SUM','-'],hint:HINT.SUMSUB}},
+ if1(R,it){const k=R.i(4,6);it=it.slice(0,k);const r=R.i(2,k+1);const th=R.p([10,15,20]);
+  return{diff:2,fn:'IF',sheet:grid([['食物','库存(份)','状态'],...it.map((x,i)=>[x.n,i%2?R.i(0,th-1):R.i(th,40),''])]),
+   target:'C'+r,ask:`如果「${it[r-2].n}」的库存少于 ${th} 份，显示 "要进货"，否则显示 "足够"。`,ans:`=IF(B${r}<${th},"要进货","足够")`,req:['IF'],hint:HINT.IF,m:{it:it[r-2].n,th}}},
+ restock(R,it){const k=R.i(4,6);it=it.slice(0,k);const r=R.i(2,k+1);const goal=R.p([50,60,80]);
+  return{diff:3,fn:'IF + 算式',sheet:grid([['食物','现有库存(份)','进货数量(份)'],...it.map((x,i)=>[x.n,i%2?R.i(0,19):R.i(20,45),''])]),
+   target:'C'+r,ask:`进货规则：如果「${it[r-2].n}」现有库存少于 20 份，进货数量 = ${goal} − 现有库存；否则进货数量为 0。`,ans:`=IF(B${r}<20,${goal}-B${r},0)`,req:['IF'],hint:HINT.IFC,m:{it:it[r-2].n,goal}}},
+ mif(R,it){const k=R.i(4,6);const r=R.i(2,k+1);const nm=R.sh(PPL).slice(0,k).map(x=>x+'小组');
+  return{diff:3,fn:'多重 IF',sheet:grid([['义卖小组','筹得基金(RM)','奖牌'],...nm.map((x,i)=>[x,[R.i(520,800),R.i(300,499),R.i(100,299)][i%3],''])]),
+   target:'C'+r,ask:`${nm[r-2]}：基金 ≥ 500 显示 "金牌"；≥ 300 显示 "银牌"；其余显示 "铜牌"。`,ans:`=IF(B${r}>=500,"金牌",IF(B${r}>=300,"银牌","铜牌"))`,req:['IF','IF'],hint:HINT.MIF,m:{it:nm[r-2]}}},
+ ifand(R,it){const k=R.i(4,6);it=it.slice(0,k);const r=R.i(2,k+1);
+  return{diff:3,fn:'IF + AND',sheet:grid([['食物','售出数量(份)','利润(RM)','评价'],...it.map((x,i)=>[x.n,i%3?R.i(40,90):R.i(10,39),i%2?R.i(100,250):R.i(30,99),''])]),
+   target:'D'+r,ask:`如果「${it[r-2].n}」售出数量 ≥ 40 并且 利润 ≥ 100，显示 "人气王"，否则显示 "加油"。`,ans:`=IF(AND(B${r}>=40,C${r}>=100),"人气王","加油")`,req:['IF','AND'],hint:HINT.AND,m:{it:it[r-2].n}}},
+ ifor(R,it){const k=R.i(4,6);const r=R.i(2,k+1);
+  if(R.f()<.5){const st=R.i(0,6);const rows=[];for(let i=0;i<k;i++){const w=WEEK[(st+i)%7];rows.push([`12月${i+1+R.i(0,3)*7}日`,w,''])}
+   return{diff:3,fn:'IF + OR',sheet:grid([['日期','星期','进货计划'],...rows]),
+    target:'C'+r,ask:`如果 B${r} 的星期是 "六" 或者 "日"，显示 "加倍进货"，否则显示 "正常进货"。`,ans:`=IF(OR(B${r}="六",B${r}="日"),"加倍进货","正常进货")`,req:['IF','OR'],hint:HINT.OR,m:{v:'a',r}}}
+  it=it.slice(0,k);
+  return{diff:3,fn:'IF + OR',sheet:grid([['食物','库存(份)','保存期限(天)','处理方式'],...it.map((x,i)=>[x.n,i%2?R.i(0,4):R.i(5,30),i%3?R.i(2,5):R.i(0,1),''])]),
+   target:'D'+r,ask:`如果「${it[r-2].n}」库存少于 5 份，或者保存期限 ≤ 1 天，显示 "特价出售"，否则显示 "正常"。`,ans:`=IF(OR(B${r}<5,C${r}<=1),"特价出售","正常")`,req:['IF','OR'],hint:HINT.OR,m:{v:'b',it:it[r-2].n}}},
+ rank(R,it){const k=R.i(5,6);it=it.slice(0,k);const r=R.i(2,k+1);const v=R.d(50,600,k);
+  return{diff:2,fn:'RANK',sheet:grid([['食物','销售额(RM)','排名'],...it.map((x,i)=>[x.n,v[i],''])]),
+   target:'C'+r,ask:`用 RANK 算出「${it[r-2].n}」的销售额排第几名（最高 = 第 1 名）。`,ans:`=RANK(B${r},$B$2:$B$${k+1})`,req:['RANK'],hint:HINT.RANK,m:{it:it[r-2].n}}},
+ vlook(R,it){const m=Math.min(it.length,R.i(4,6));const menu=it.slice(0,m);const k=R.i(4,5);const nm=R.sh(PPL);const r=R.i(2,k+1);
+  const s={A1:'顾客',B1:'购买食物',C1:'售价(RM)'};for(let i=0;i<k;i++){s['A'+(i+2)]=nm[i];s['B'+(i+2)]=R.p(menu).n}
+  const three=R.f()<.5;
+  if(three){s.E1='价目表·食物';s.F1='成本(RM)';s.G1='售价(RM)';menu.forEach((x,i)=>{s['E'+(i+2)]=x.n;s['F'+(i+2)]=x.c;s['G'+(i+2)]=x.p})}
+  else{s.E1='价目表·食物';s.F1='售价(RM)';menu.forEach((x,i)=>{s['E'+(i+2)]=x.n;s['F'+(i+2)]=x.p})}
+  return{diff:3,fn:'VLOOKUP',sheet:s,target:'C'+r,ask:`${nm[r-2]} 买了 ${s['B'+r]}。用 VLOOKUP 从右边的价目表查出它的售价（精确查找）。`,
+   ans:`=VLOOKUP(B${r},$E$2:$${three?'G':'F'}$${m+1},${three?3:2},FALSE)`,req:['VLOOKUP'],hint:HINT.VLOOKUP,m:{three,who:nm[r-2],food:s['B'+r]}}},
+ vlook2(R,it){const k=R.i(4,6);const nm=R.sh(PPL);const r=R.i(2,k+1);
+  const gifts=[[0,'小贴纸'],[20,'钥匙圈'],[50,'环保袋'],[100,'纪念T恤']];
+  const s={A1:'顾客',B1:'消费金额(RM)',C1:'赠品',E1:'最低消费(RM)',F1:'赠品'};
+  for(let i=0;i<k;i++){s['A'+(i+2)]=nm[i];s['B'+(i+2)]=R.i(5,140)}
+  gifts.forEach((g,i)=>{s['E'+(i+2)]=g[0];s['F'+(i+2)]=g[1]});
+  return{diff:3,fn:'VLOOKUP 近似',sheet:s,fixed:['E2','E3','E4','E5'],target:'C'+r,ask:`义卖会消费送赠品！用 VLOOKUP 近似查找（TRUE），根据 ${nm[r-2]} 的消费金额查出他能得到的赠品。`,
+   ans:`=VLOOKUP(B${r},$E$2:$F$5,2,TRUE)`,req:['VLOOKUP'],hint:HINT.VLOOKUP2,m:{who:nm[r-2]}}}
+};
+
+/* ===== 每题说明：情境 / 怎么算 / 写法 / 提醒 ===== */
+const EQ='公式一定以 = 开头，要用储存格位置（例如 B3），不要直接打数字答案。';
+const EXPL={
+ add:(q,m)=>({sc:`义卖会早上和下午都有同学来买「${m.it}」。收档前要统计全天一共卖出多少份，明天才知道要准备多少。`,how:'找到「'+m.it+'」那一行，把「早上售出」和「下午售出」两个储存格相加。',syn:'=储存格+储存格',tip:EQ+'数据改了，答案会自动更新。'}),
+ sub:(q,m)=>({sc:`「${m.it}」今天卖完了，档口想知道扣掉进货的钱后，到底赚了多少（利润）。`,how:'利润 = 销售额 − 进货成本：用「'+m.it+'」那一行的销售额减去进货成本。',syn:'=储存格-储存格',tip:'减法有先后次序：被减的数（销售额）要写在前面，写反了会变成负数。'}),
+ mul:(q,m)=>({sc:`收银时要算出「${m.it}」一共卖了多少钱（销售额）。`,how:'销售额 = 单价 × 售出数量：把「'+m.it+'」那一行的单价和售出数量相乘。',syn:'=储存格*储存格',tip:'Excel 的乘号是星号 *，不是 x 或 ×。'}),
+ div:(q,m)=>({sc:`「${m.it}」是整批进货的。要知道每一份的成本，才能决定卖多少钱才不会亏本。`,how:'每份成本 = 进货总成本 ÷ 进货份数：用这一行的总成本除以份数。',syn:'=储存格/储存格',tip:'Excel 的除号是斜线 /；总成本（被除数）写在前面。'}),
+ mix:(q,m)=>({sc:`档口想知道「${m.it}」卖出这么多份以后，总共赚了多少钱。`,how:'先算每一份赚多少（售价 − 成本），再乘以售出数量。',syn:'=(储存格-储存格)*储存格',tip:'Excel 先乘除、后加减。要先算减法，就一定要加括号 ( )。'}),
+ sum:(q,m)=>m.v==='a'?{sc:'收档时，档口要统计所有食物一共卖出多少份，向学校报告。',how:'把「售出数量」整栏，从第一样食物加到最后一样食物。',syn:'=SUM(开始储存格:结束储存格)',tip:'范围用冒号 : 连接，例如 B2:B7。不要把放答案的「总售出」那一格也算进去。'}
+  :{sc:'义卖会一连办了三天，档口要算出三天里所有食物的总销量。',how:'整个表格的数量（三天 × 所有食物）一起加起来。范围是一个长方形：从左上角的数字到右下角的数字。',syn:'=SUM(左上角储存格:右下角储存格)',tip:'SUM 的范围可以是好几栏好几行，例如 B2:D7，不用一格一格加。'},
+ max:()=>({sc:'档口想知道今天哪一样食物最好卖，先找出最高的销售额。',how:'在「销售额」那一栏的范围里找出最大的数字。',syn:'=MAX(范围)',tip:'MAX 只会给出最大的数字。范围不要包括最下面放答案的那一格。'}),
+ min:()=>({sc:'早上检查库存，要先知道库存最少的食物只剩几份，赶快补货。',how:'在「剩余库存」那一栏的范围里找出最小的数字。',syn:'=MIN(范围)',tip:'MIN 找最小值。范围只选数字那几格，不要选到标题和答案格。'}),
+ large:(q,m)=>({sc:`义卖会要颁「人气档口奖」，需要知道排第 ${m.n} 名的销售额是多少。`,how:`在「销售额」那一栏里，找出第 ${m.n} 大的数字。`,syn:'=LARGE(范围, 第几大)',tip:'第二个参数写数字：1 = 最大（和 MAX 一样），2 = 第二大，如此类推。'}),
+ small:(q,m)=>({sc:`档口想找出卖得比较少的食物，检讨要不要换菜单，先看第 ${m.n} 少的销量。`,how:`在「售出数量」那一栏里，找出第 ${m.n} 小的数字。`,syn:'=SMALL(范围, 第几小)',tip:'第二个参数写数字：1 = 最小（和 MIN 一样），2 = 第二小，如此类推。'}),
+ maxmin:()=>({sc:'档口想比较：卖得最多和卖得最少的食物，受欢迎程度差多少。',how:'先用 MAX 找出最多的数量，再用 MIN 找出最少的数量，然后相减。',syn:'=MAX(范围)-MIN(范围)',tip:'两个函数用的是同一个范围；一个公式里可以同时放两个函数。'}),
+ sumsub:()=>({sc:'义卖结束后，档口要先交摊位租金给学校，剩下的才是净收入，捐给爱心基金。',how:'先用 SUM 把所有食物的销售额加起来，再减去「摊位租金」那一格。',syn:'=SUM(范围)-储存格',tip:'SUM 的范围只包括食物的销售额，不要把租金那一格也加进去。'}),
+ if1:(q,m)=>({sc:`每天开档前要检查「${m.it}」的库存，太少就要赶快进货。`,how:`条件是「库存 < ${m.th}」。条件成立就显示 "要进货"，不成立就显示 "足够"。`,syn:'=IF(条件, "成立时显示", "不成立时显示")',tip:'要显示的文字必须用英文双引号 " " 包起来。「少于」用 <，不包括等于。'}),
+ restock:(q,m)=>({sc:`「${m.it}」快卖完了吗？档口按照进货规则决定要进多少货。`,how:`条件是「现有库存 < 20」。成立时：进货数量 = ${m.goal} − 现有库存；不成立时：进货数量 = 0。`,syn:'=IF(条件, 成立时的算式, 不成立时的值)',tip:'IF 里面可以放算式，算式和数字都不需要加引号，只有文字才要加 " "。'}),
+ mif:(q,m)=>({sc:`义卖结束，学校按照各小组筹得的基金颁发奖牌。${m.it}能得到什么奖牌？`,how:'先判断「基金 ≥ 500」→ 金牌；不是的话，再用第二个 IF 判断「基金 ≥ 300」→ 银牌；两个都不是 → 铜牌。',syn:'=IF(条件1,"结果1",IF(条件2,"结果2","结果3"))',tip:'「大于或等于」写成 >=。从最高的条件开始判断。写完数一数括号，( 和 ) 的数量要一样。'}),
+ ifand:(q,m)=>({sc:`义卖会要选出「人气王」食物，必须同时达到两个标准。看看「${m.it}」有没有资格。`,how:'用 AND 把两个条件包起来：售出数量 ≥ 40、利润 ≥ 100。两个都成立才显示 "人气王"，否则显示 "加油"。',syn:'=IF(AND(条件1, 条件2), "成立时显示", "不成立时显示")',tip:'AND = 全部条件都要成立。AND(...) 放在 IF 的第一个位置（条件的位置）。'}),
+ ifor:(q,m)=>m.v==='a'?{sc:'周末来义卖会的人特别多，所以星期六或星期日要加倍进货。',how:'用 OR 放两个条件：星期 = "六"、星期 = "日"。其中一个成立就显示 "加倍进货"，否则显示 "正常进货"。',syn:'=IF(OR(条件1, 条件2), "成立时显示", "不成立时显示")',tip:'比较文字时，文字也要加双引号，例如 B3="六"。OR = 只要有一个条件成立就算成立。'}
+  :{sc:`「${m.it}」如果快卖完了，或者快过期了，就要特价出售，免得浪费。`,how:'用 OR 放两个条件：库存 < 5、保存期限 ≤ 1。其中一个成立就显示 "特价出售"，否则显示 "正常"。',syn:'=IF(OR(条件1, 条件2), "成立时显示", "不成立时显示")',tip:'OR = 只要有一个条件成立就算成立。「小于或等于」写成 <=。'},
+ rank:(q,m)=>({sc:`义卖会要公布各食物的销售排行榜，看看「${m.it}」排第几名。`,how:'用 RANK 把「'+m.it+'」的销售额，和整栏所有食物的销售额比较，最高的是第 1 名。',syn:'=RANK(这个数字, 范围)',tip:'范围最好加 $ 锁定（例如 $B$2:$B$7），往下复制公式时范围才不会跑掉。不写第三个参数 = 由大到小排名。'}),
+ vlook:(q,m)=>({sc:`${m.who} 来买 ${m.food}。收银员要从右边的价目表查出售价，才能收钱。`,how:`拿 ${m.who} 买的食物名称（B 栏）去价目表的第一栏找；找到后，取价目表里「售价」那一栏。售价在价目表的第 ${m.three?3:2} 栏（从价目表自己的第一栏开始数）。`,syn:'=VLOOKUP(要找的值, 价目表范围, 第几栏, FALSE)',tip:'FALSE = 精确查找，名字要完全一样才找得到。价目表范围要包括整个表（食物到售价），最好加 $ 锁定。'}),
+ vlook2:(q,m)=>({sc:`义卖会推出「消费满额送赠品」。${m.who} 消费了这么多钱，可以得到什么赠品？`,how:'拿消费金额去赠品表的第一栏找：找「不超过这个金额的最大门槛」，再取第 2 栏的赠品。例如消费 RM65，会对到 RM50 那一行。',syn:'=VLOOKUP(要找的值, 赠品表范围, 2, TRUE)',tip:'TRUE = 近似查找，适合「分级、门槛」的表格；表格第一栏必须由小到大排列。'})
+};
+for(const t in GEN){const g=GEN[t];GEN[t]=(R,it)=>{const q=g(R,it);Object.assign(q,EXPL[t](q,q.m||{}));return q}}
+const TYPES=Object.keys(GEN);
+
+/* 防止直接打答案：随机改动数据再验证 */
+function perturb(q,R){const s={...q.sheet};
+  for(const k in s){if(k===q.target||/^[A-Z]+1$/.test(k)||(q.fixed||[]).includes(k))continue;const v=s[k];
+    if(typeof v==='number'){const f=.55+R.f()*1.1;s[k]=Number.isInteger(v)?Math.max(0,Math.round(v*f)):r2(v*f)}}
+  return s}
+function stripStr(f){return normF(f).replace(/"[^"]*"/g,'""').toUpperCase()}
+function check(q,input){
+  const res=run(input,q.sheet);
+  if(res.err==='NOEQ')return{ok:false,msg:'Excel 的公式要以「=」开头哦！'};
+  if(res.err)return{ok:false,msg:'公式出错：'+res.err};
+  const exp=run(q.ans,q.sheet).v;const f=stripStr(input);
+  if(!/[A-Z]+\$?\d+/.test(f.replace(/\$/g,'')))return{ok:false,v:res.v,msg:'要使用储存格位置（例如 B2），不可以直接打数字答案。'};
+  const cnt={};for(const r of q.req)cnt[r]=(cnt[r]||0)+1;
+  for(const r in cnt){
+    if(/^[A-Z]+$/.test(r)){const n=(f.match(new RegExp('(^|[^A-Z.])'+r+'\\s*\\(','g'))||[]).length;
+      if(n<cnt[r])return{ok:false,v:res.v,msg:cnt[r]>1?`这题要用 ${cnt[r]} 个 ${r}（多重 ${r}）。`:`这题要使用 ${r} 函数。`}}
+    else if(!f.includes(r))return{ok:false,v:res.v,msg:`这题要用到「${r}」运算符号。`};
+  }
+  if(!same(res.v,exp)){let m='答案不对，再检查一下储存格和条件。';
+    if(/VLOOKUP/.test(f)&&!/FALSE|,\s*0\s*\)/.test(f)&&q.hint===HINT.VLOOKUP)m='答案不对。提示：精确查找要在最后加上 FALSE。';
+    return{ok:false,v:res.v,msg:m}}
+  const R=RNG(hashStr(input+q.ans));
+  for(let i=0;i<3;i++){const s=perturb(q,R);const a=run(input,s),b=run(q.ans,s);
+    if(b.err)continue;if(a.err||!same(a.v,b.v))return{ok:false,v:res.v,msg:'答案碰巧一样，但公式里的储存格或条件不对（不要直接写数字答案），请再检查。'}}
+  return{ok:true,v:res.v};
+}
+if(typeof module!=='undefined')module.exports={run,check,GEN,TYPES,RNG,hashStr,fmtV,normF};
+
+/* ===== 多步骤大题：大订单（第15-19关）与总结报表（第20关） ===== */
+const BOSSNAMES=['椰浆饭','炒粿条','沙爹','珍多冰','拉茶','咖椰吐司','罗惹','叻沙','雪糕','糖水'];
+function mstep(o){return Object.assign({req:[],tip:EQ},o)}
+const MGEN={
+ big(R,it){const n=4,items=it.slice(0,n),who=R.p(PPL),r=R.i(2,n+1),th=R.p([50,80,100]);
+  const rows=items.map(x=>{const q=R.i(3,15);return[x.n,x.p,q,r2(x.p*q)]});
+  rows[r-2][3]='';const s=grid([['食物','单价(RM)','数量','金额(RM)'],...rows,['','','',''],['订单总额','','',''],['折扣后应付','','','']]);
+  const T=n+3,P=n+4;
+  return{multi:true,type:'big',diff:3,fn:'大订单',sheet:s,
+   sc:`${who} 代表班级来订一大单！要帮他算好每样的金额、订单总额，再看看能不能打折。`,
+   ask:'这是大订单，要按步骤完成好几个储存格。',
+   steps:[
+    mstep({target:'D'+r,fn:'乘法 ×',ask:`算出「${items[r-2].n}」的金额。`,ans:`=B${r}*C${r}`,req:['*'],how:'金额 = 单价 × 数量。',syn:'=储存格*储存格',tip:'乘号是 *。'}),
+    mstep({target:'D'+T,fn:'SUM',ask:'用 SUM 算出订单总额（全部食物的金额加起来）。',ans:`=SUM(D2:D${n+1})`,req:['SUM'],how:'把「金额」那一栏的全部食物加起来。',syn:'=SUM(开始储存格:结束储存格)',tip:'范围只包括食物那几行，不要选到空行。'}),
+    mstep({target:'D'+P,fn:'IF + 算式',ask:`订单总额满 RM${th} 可以打九折（× 0.9），否则照原价。算出应付金额。`,ans:`=IF(D${T}>=${th},D${T}*0.9,D${T})`,req:['IF'],how:`条件是「订单总额 ≥ ${th}」。成立：总额 × 0.9；不成立：总额本身。`,syn:'=IF(条件, 成立时的算式, 不成立时的算式)',tip:'IF 里面可以放算式，不用加引号。打九折 = × 0.9。'})]}},
+ stock(R,it){const n=4,items=it.slice(0,n),r=R.i(2,n+1),goal=R.p([50,60]);
+  const rows=items.map((x,i)=>{const b=i%2?R.i(2,18):R.i(20,40),c=b<20?goal-b:0;return[x.n,b,c,x.c,r2(c*x.c)]});
+  rows[r-2][2]='';rows[r-2][4]='';if(rows[r-2][1]>=20&&R.f()<.7)rows[r-2][1]=R.i(3,18);
+  const s=grid([['食物','现有库存','进货数量','每份成本(RM)','成本小计(RM)'],...rows,['','','','',''],['进货总成本','','','','']]);const T=n+3;
+  return{multi:true,type:'big',diff:3,fn:'大订单',sheet:s,
+   sc:'明天是义卖会最热闹的一天，档口要下一张大进货单：先决定进货数量，再算进货要花多少钱。',
+   ask:'这是大订单，要按步骤完成好几个储存格。',
+   steps:[
+    mstep({target:'C'+r,fn:'IF + 算式',ask:`「${items[r-2].n}」：现有库存少于 20，进货数量 = ${goal} − 现有库存；否则为 0。`,ans:`=IF(B${r}<20,${goal}-B${r},0)`,req:['IF'],how:`条件「现有库存 < 20」。成立：${goal} − 现有库存；不成立：0。`,syn:'=IF(条件, 成立时的算式, 0)',tip:'算式和数字不需要引号。'}),
+    mstep({target:'E'+r,fn:'乘法 ×',ask:`算出「${items[r-2].n}」的成本小计。`,ans:`=C${r}*D${r}`,req:['*'],how:'成本小计 = 进货数量 × 每份成本。',syn:'=储存格*储存格',tip:'用刚才算出来的进货数量那一格。'}),
+    mstep({target:'E'+T,fn:'SUM',ask:'用 SUM 算出这次进货的总成本。',ans:`=SUM(E2:E${n+1})`,req:['SUM'],how:'把「成本小计」整栏加起来。',syn:'=SUM(开始储存格:结束储存格)',tip:'范围只包括食物那几行。'})]}},
+ boss(R){const names=R.sh(BOSSNAMES).slice(0,6),grp=R.sh(PPL).slice(0,6).map(x=>x+'小组'),pf=R.d(60,600,6);
+  const sales=pf.map(p=>p+R.i(100,300)),cost=sales.map((v,i)=>v-pf[i]);
+  const rk=pf.map(p=>1+pf.filter(q=>q>p).length),lvl=p=>p>=300?'金牌':p>=150?'银牌':'铜牌';
+  const r1=R.i(2,7),r2_=R.i(2,7),r3=R.i(2,7),r4=R.i(2,7);
+  const s={A1:'档口',B1:'销售额(RM)',C1:'成本(RM)',D1:'利润(RM)',E1:'排名',F1:'奖牌',G1:'负责小组',A9:'总利润',A10:'最高利润',A12:'负责小组名单 · 档口',B12:'负责小组'};
+  for(let i=0;i<6;i++){const rr=i+2;s['A'+rr]=names[i];s['B'+rr]=sales[i];s['C'+rr]=cost[i];
+    if(rr!==r1)s['D'+rr]=pf[i];if(rr!==r2_)s['E'+rr]=rk[i];if(rr!==r3)s['F'+rr]=lvl(pf[i]);if(rr!==r4)s['G'+rr]=grp[i];}
+  const ord=R.sh([0,1,2,3,4,5]);ord.forEach((k,j)=>{s['A'+(j+13)]=names[k];s['B'+(j+13)]=grp[k]});
+  return{multi:true,type:'boss',diff:3,fn:'总结报表',sheet:s,fixed:[],
+   sc:'义卖会圆满结束！校长请你帮忙完成整个义卖会的「总结报表」，这是最后的大挑战。',
+   ask:'这是第 20 关的总结报表，要按步骤完成 6 个储存格，用到这学期学过的公式和函数。',
+   steps:[
+    mstep({target:'D'+r1,fn:'减法 −',ask:`算出「${names[r1-2]}」的利润。`,ans:`=B${r1}-C${r1}`,req:['-'],how:'利润 = 销售额 − 成本。',syn:'=储存格-储存格',tip:'被减的数（销售额）写在前面。'}),
+    mstep({target:'B9',fn:'SUM',ask:'用 SUM 算出所有档口的总利润。',ans:'=SUM(D2:D7)',req:['SUM'],how:'把「利润」那一栏 6 个档口加起来。',syn:'=SUM(开始储存格:结束储存格)',tip:'范围是 D2:D7 这一类的写法。'}),
+    mstep({target:'B10',fn:'MAX',ask:'用 MAX 找出最高的利润。',ans:'=MAX(D2:D7)',req:['MAX'],how:'在「利润」那一栏找最大值。',syn:'=MAX(范围)',tip:'MAX 只给数字，不会告诉你是哪一个档口。'}),
+    mstep({target:'E'+r2_,fn:'RANK',ask:`用 RANK 算出「${names[r2_-2]}」的利润排第几名（最高 = 第 1 名）。`,ans:`=RANK(D${r2_},$D$2:$D$7)`,req:['RANK'],how:'拿这个档口的利润，和整栏利润比较。',syn:'=RANK(这个数字, 范围)',tip:'范围可以加 $ 锁定：$D$2:$D$7。'}),
+    mstep({target:'F'+r3,fn:'多重 IF',ask:`「${names[r3-2]}」：利润 ≥ 300 显示 "金牌"；≥ 150 显示 "银牌"；其余显示 "铜牌"。`,ans:`=IF(D${r3}>=300,"金牌",IF(D${r3}>=150,"银牌","铜牌"))`,req:['IF','IF'],how:'先判断 ≥ 300，再用第二个 IF 判断 ≥ 150，都不是就是铜牌。',syn:'=IF(条件1,"结果1",IF(条件2,"结果2","结果3"))',tip:'文字要加双引号，括号要成对。'}),
+    mstep({target:'G'+r4,fn:'VLOOKUP',ask:`用 VLOOKUP 从下方的「负责小组名单」查出「${names[r4-2]}」的负责小组。`,ans:`=VLOOKUP(A${r4},$A$13:$B$18,2,FALSE)`,req:['VLOOKUP'],how:'拿 A 栏的档口名称，去下方名单（A13:B18）的第一栏找，取第 2 栏的负责小组。',syn:'=VLOOKUP(要找的值, 表格范围, 第几栏, FALSE)',tip:'FALSE = 精确查找；表格范围要加 $ 锁定。'})]}}
+};
+function stepQ(q,k){const st=q.steps[k];return Object.assign({},q,st,{sheet:q.sheet,hint:st.syn})}
+if(typeof module!=='undefined')Object.assign(module.exports,{MGEN,stepQ});
+
+/* ===== 资料 ===== */
+const ALLST=`椰浆饭|🍛|椰浆饭:5:2.5,炸鸡:4:2,煎蛋:1.5:0.6,参巴虾:3:1.5,江鱼仔:2:1,炸花生:1:0.4
+炒粿条|🍜|炒粿条:6:3,加蛋:1:0.4,加虾:3:1.5,鸟蛤:2:1,豆芽:1:0.3,腊肠:2:1
+沙爹|🍢|鸡肉沙爹:1:0.5,牛肉沙爹:1.2:0.6,羊肉沙爹:1.5:0.8,马来粽:1:0.3,黄瓜洋葱:1:0.3,花生酱:1:0.4
+珍多冰|🍧|珍多冰:4:1.8,红豆冰:4:1.6,雪花冰:5:2.2,椰奶冰:4:1.5,加雪糕:2:1,玉米冰:4:1.7
+拉茶|🥤|拉茶:2.5:1,咖啡乌:2:0.8,美禄恐龙:5:2.5,白咖啡:3:1.2,柠檬茶:2.5:0.9,豆浆:2:0.7
+咖椰吐司|🍞|咖椰吐司:3:1.2,半生熟蛋:2:0.8,牛油吐司:2.5:1,花生吐司:2.5:1,蒸面包:3:1.3,法式吐司:4:1.8
+罗惹|🍍|水果罗惹:5:2.2,印度罗惹:6:3,菠萝:2:0.8,番石榴:2:0.8,沙葛:2:0.7,油条:1.5:0.6
+年饼|🍪|牛油曲奇:6:2.5,巧克力曲奇:6:2.8,花生饼:5:2,黄梨挞:8:3.5,蛋卷:7:3,杏仁饼:6:2.6
+炸香蕉|🍌|炸香蕉:2:0.8,炸番薯:2:0.7,炸芋头:2.5:1,炸木薯:2:0.7,炸面粉糕:1.5:0.5,咖喱角:1.5:0.6
+叻沙|🍲|咖喱叻沙:7:3.5,亚参叻沙:7:3.2,加鱼丸:2:0.9,加豆卜:1.5:0.6,加鸡丝:2.5:1.2,加蛤:3:1.5
+印度煎饼|🥞|原味煎饼:1.5:0.5,鸡蛋煎饼:2.5:1,洋葱煎饼:2.5:1,香蕉煎饼:3:1.2,炼奶煎饼:3:1.2,咖喱汁:1:0.3
+海南鸡饭|🍗|白斩鸡饭:6:3,烧鸡饭:7:3.5,叉烧饭:7:3.5,卤蛋:1.5:0.6,鸡汤:2:0.6,油饭:2:0.8
+云吞面|🥟|云吞面:6:3,水饺:5:2.5,炸云吞:4:1.8,叉烧面:7:3.5,菜心:2:0.8,鱼丸汤:4:1.8
+糖水|🥣|红豆沙:3:1.2,绿豆汤:3:1.1,摩摩喳喳:4:1.8,豆腐花:2.5:0.9,芋头糖水:3.5:1.5,番薯糖水:3:1.2
+雪糕|🍦|雪糕甜筒:3:1.2,雪糕面包:3:1.3,榴莲雪糕:5:2.2,椰子雪糕:4:1.8,巧克力雪糕:3.5:1.5,芒果雪糕:4:1.7
+糖果屋|🍭|棉花糖:3:0.8,爆米花:4:1.2,糖葫芦:5:2,冰糖果:2:0.6,彩虹糖:2:0.7,棒棒糖:1.5:0.5
+手工饰品|🎀|手链:8:3,发夹:5:2,钥匙圈:6:2.5,书签:3:1,胸针:7:3,贴纸:2:0.5
+二手书|📚|小说:8:2,漫画:5:1.5,参考书:10:3,字典:12:4,杂志:3:0.8,故事书:6:1.8
+盆栽|🌵|仙人掌:8:3,多肉植物:10:4,薄荷:6:2,香茅:5:1.5,小盆花:12:5,九层塔:6:2
+游戏摊|🎯|套圈圈:3:0.5,射飞镖:3:0.6,捞金鱼:4:1.5,弹珠台:2:0.4,投篮:3:0.5,抽奖:2:0.6`.split('\n').map(l=>{const[n,e,m]=l.split('|');
+  return{n,e,menu:m.split(',').map(x=>{const[a,p,c]=x.split(':');return{n:a,p:+p,c:+c}})}});
+const STALLS=['椰浆饭','炒粿条','沙爹','珍多冰','拉茶','咖椰吐司','罗惹','炸香蕉','叻沙','印度煎饼','海南鸡饭','云吞面','雪糕','糖果屋','游戏摊'].map(n=>ALLST.find(x=>x.n===n));
+const CATS=[{n:'初级',r:'Excel 新手',map:'校门广场',col:'#27ae60',fn:'四则运算、SUM、MAX、MIN'},{n:'中级',r:'Excel 好手',map:'礼堂长廊',col:'#2f8fd8',fn:'混合运算、LARGE、SMALL、IF、RANK'},{n:'高级',r:'Excel 达人',map:'大操场',col:'#e0412f',fn:'多重 IF、IF + AND / OR、VLOOKUP、大订单'}];
+const catOf=i=>Math.min(2,Math.floor(i/5));
+/* Excel 称号：完成几张地图就升到哪一级 */
+const rankOf=()=>{if(!S)return'';const n=S.mode==='solo'?Math.floor(Math.min(S.stall,NL)/5):0;return n?CATS[n-1].r:'Excel 见习生'};
+const CANOPY=['#e0412f','#2f8fd8','#f39c12','#27ae60','#9b59b6','#e84393','#16a085','#d35400'];
+const CLASSES=[[1,2,3,4].map(i=>'高一理'+i),Array.from({length:12},(_,i)=>'高一文商'+(i+1))];
+const DIFF={add:1,sub:1,mul:1,div:1,sum:1,max:1,min:1,mix:2,large:2,small:2,maxmin:2,sumsub:2,if1:2,rank:2,restock:3,mif:3,ifand:3,ifor:3,vlook:3,vlook2:3};
+const LIMIT={1:45,2:60,3:90},BONUS={1:15,2:20,3:25},BASE=5,NL=15,X2=10;
+const SONGS=[
+ {n:'欢乐义卖会',bpm:140,w:'square',m:'E5 G5 C6 G5 A5 G5 E5 . F5 A5 D6 A5 B5 A5 G5 . E5 G5 C6 G5 A5 G5 E5 C5 D5 E5 F5 D5 C5 - . .',b:'C3 . G3 . C3 . G3 . F3 . C4 . G3 . D4 . A2 . E3 . F3 . C4 . G2 . D3 . C3 . . .'},
+ {n:'椰林小调',bpm:112,w:'triangle',m:'G5 A5 B5 D6 B5 A5 G5 - E5 G5 A5 - G5 E5 D5 - G5 A5 B5 D6 E6 D6 B5 A5 G5 - E5 D5 G5 - . .',b:'G2 . D3 . G2 . D3 . C3 . G3 . C3 . G3 . E3 . B3 . C3 . D3 . G2 . D3 . G2 . . .'},
+ {n:'拉茶进行曲',bpm:120,w:'square',m:'C5 C5 F5 F5 A5 A5 F5 . G5 G5 A5 G5 F5 E5 D5 . C5 C5 F5 F5 A5 A5 C6 . A5 G5 F5 E5 F5 - F5 .',b:'F2 . C3 . F2 . C3 . C3 . G3 . Bb2 . C3 . F2 . C3 . F2 . A2 . C3 . C3 . F2 . . .'},
+ {n:'烟花之夜',bpm:150,w:'sawtooth',m:'A4 C5 E5 A5 G5 E5 C5 E5 F5 E5 D5 C5 D5 - E5 . A4 C5 E5 A5 B5 A5 G5 E5 F5 G5 A5 G5 E5 - . .',b:'A2 . E3 . A2 . E3 . F2 . C3 . G2 . D3 . A2 . E3 . A2 . E3 . F2 . G2 . A2 . . .'}
+].map(s=>({...s,m:s.m.split(' '),b:s.b.split(' ')}));
+const SYMS=[['=','=','等号（公式开头 / 等于）'],['+','+','加'],['−','-','减'],['×','*','乘'],['÷','/','除'],['(','(','左括号'],[')',')','右括号'],[',',',','逗号（分隔参数）'],[':',':','冒号（范围）'],['$','$','锁定'],['" "','""','双引号（文字）'],['>','>','大于'],['<','<','小于'],['>=','>=','大于或等于'],['<=','<=','小于或等于'],['<>','<>','不等于']];
+const FUNS=['SUM','MAX','MIN','LARGE','SMALL','IF','AND','OR','RANK','VLOOKUP'];
+const DECOS=[['bal','气球'],['lan','灯笼'],['flo','花朵'],['star','星星']];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const SAVE='kh-fair-v2';
+
+/* ===== 声音 ===== */
+const AU={ctx:null,on:true,song:0,step:0,next:0,tm:null};
+function auInit(){if(AU.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C();AU.g=AU.ctx.createGain();AU.g.gain.value=.55;AU.g.connect(AU.ctx.destination);
+  const b=AU.ctx.createBuffer(1,AU.ctx.sampleRate*.05|0,AU.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b}catch(e){AU.ctx=null}}
+const FQ=n=>{const m=n.match(/^([A-G])(#|b)?(\d)$/);if(!m)return 0;const s={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);return 440*Math.pow(2,(s+(+m[3]+1)*12-69)/12)};
+function tone(f,t,dur,type,vol){if(!AU.ctx||!f)return;const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AU.g);o.start(t);o.stop(t+dur+.05)}
+function hat(t){const s=AU.ctx.createBufferSource();s.buffer=AU.noise;const f=AU.ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const g=AU.ctx.createGain();g.gain.value=.05;s.connect(f);f.connect(g);g.connect(AU.g);s.start(t)}
+function kick(t){const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g);g.connect(AU.g);o.start(t);o.stop(t+.2)}
+function len(tr,i){let n=1;while(tr[(i+n)%tr.length]==='-'&&n<8)n++;return n}
+function tick(){const c=AU.ctx;if(!c)return;const s=SONGS[AU.song],e=60/s.bpm/2;
+  while(AU.next<c.currentTime+.15){const t=AU.next,i=AU.step%s.m.length,j=AU.step%s.b.length,m=s.m[i],b=s.b[j];
+    if(m!=='.'&&m!=='-')tone(FQ(m),t,len(s.m,i)*e*.95,s.w,s.w==='square'?.05:s.w==='sawtooth'?.04:.12);
+    if(b!=='.'&&b!=='-')tone(FQ(b),t,e*1.8,'triangle',.16);
+    if(AU.step%4===0)kick(t);if(AU.step%2===1)hat(t);
+    AU.next+=e;AU.step++}}
+function music(on){AU.on=on;clearInterval(AU.tm);if(on&&AU.ctx){AU.ctx.resume&&AU.ctx.resume();AU.next=AU.ctx.currentTime+.05;AU.tm=setInterval(tick,30)}hud()}
+function sfx(k){if(!AU.ctx)return;const t=AU.ctx.currentTime;
+  if(k==='ok'){tone(988,t,.12,'square',.07);tone(1319,t+.09,.3,'square',.07)}
+  else if(k==='no'){tone(160,t,.25,'sawtooth',.08);tone(120,t+.12,.3,'sawtooth',.08)}
+  else if(k==='lv'){['C5','E5','G5','C6','G5','C6'].forEach((n,i)=>tone(FQ(n),t+i*.1,.25,'square',.06))}
+  else if(k==='tick')tone(1800,t,.04,'square',.03)}
+
+/* ===== 场景 ===== */
+const SW=260,W=SW*NL+420,cxOf=i=>280+i*SW;
+const SK=['#f6d3ae','#e9b98d','#c98b5b','#8d5a3b'],HR=['#2b1d14','#4a2f1f','#141414','#6b3e26'],SH=['#ffffff','#ff7a59','#4fb3ff','#ffd24d','#7bd389','#c58cff','#ff9ec7','#ffffff'],PT=['#1f3b73','#2b2b2b','#3d6b4f','#1f3b73'];
+const PR=RNG(2026);
+function person(o){const legs=o.legs===false?'':`<g class="lg a"><rect x="-6" y="-15" width="5" height="15" rx="2" fill="${o.pt}"/></g><g class="lg b"><rect x="1" y="-15" width="5" height="15" rx="2" fill="${o.pt}"/></g>`;
+  return`<g transform="translate(${o.x||0},${o.y||0}) scale(${o.s||1})">${legs}<rect x="-9" y="-33" width="18" height="20" rx="6" fill="${o.sh}" stroke="#0001"/><rect x="-12" y="-31" width="4" height="13" rx="2" fill="${o.sh}" stroke="#0001"/><rect x="8" y="-31" width="4" height="13" rx="2" fill="${o.sh}" stroke="#0001"/><circle cx="0" cy="-42" r="9" fill="${o.sk}"/><path d="M-9.6,-43 a9.6,9.6 0 0 1 19.2,0 q-9,-5 -19.2,0z" fill="${o.hr}"/>${o.long?`<rect x="-10" y="-44" width="4" height="12" rx="2" fill="${o.hr}"/><rect x="6" y="-44" width="4" height="12" rx="2" fill="${o.hr}"/>`:''}${o.tails?`<circle cx="-11.5" cy="-45" r="4.2" fill="${o.hr}"/><circle cx="11.5" cy="-45" r="4.2" fill="${o.hr}"/>`:''}<circle cx="-3.2" cy="-41.5" r="1.3" fill="#2b1d14"/><circle cx="3.2" cy="-41.5" r="1.3" fill="#2b1d14"/><circle cx="-5.5" cy="-38.5" r="1.6" fill="#ff8a8a" opacity=".6"/><circle cx="5.5" cy="-38.5" r="1.6" fill="#ff8a8a" opacity=".6"/><path d="M-3,-37.5 q3,2.6 6,0" stroke="#2b1d14" stroke-width="1.3" fill="none" stroke-linecap="round"/>${ACC[o.acc]||''}${o.tag?(()=>{const w=Math.max(30,[...o.tagt||'我'].length*12+16);return`<rect x="${-w/2}" y="${o.acc==='crown'||o.acc==='bow'?-76:-70}" width="${w}" height="16" rx="8" fill="#fff" stroke="${o.tagc||'#e0412f'}" stroke-width="2"/><text x="0" y="${o.acc==='crown'||o.acc==='bow'?-64:-58}" text-anchor="middle" font-size="11" fill="#2b1d14">${o.tag}</text>`})():''}</g>`}
+const ACC={cap:'<path d="M-10,-45 a10,9.5 0 0 1 20,0z" fill="#e0412f"/><rect x="-2" y="-47" width="18" height="3.5" rx="1.7" fill="#b8301f"/>',
+ bow:'<g fill="#ff5c8a"><polygon points="7,-51 0,-56 0,-46"/><polygon points="7,-51 14,-56 14,-46"/><circle cx="7" cy="-51" r="2.4" fill="#e84393"/></g>',
+ glass:'<g fill="#ffffff55" stroke="#2b1d14" stroke-width="1.2"><circle cx="-3.6" cy="-41.5" r="3.1"/><circle cx="3.6" cy="-41.5" r="3.1"/></g><path d="M-.5,-41.8h1" stroke="#2b1d14" stroke-width="1.2"/>',
+ crown:'<polygon points="-7,-49 -7,-57 -3.5,-53 0,-59 3.5,-53 7,-57 7,-49" fill="#ffc83d" stroke="#c9931a" stroke-width=".9"/><circle cx="0" cy="-53" r="1.3" fill="#e0412f"/>'};
+const LOOKS={sk:SK,hr:['#2b1d14','#6b3e26','#c0392b','#e0a91c','#7d5ba6'],st:[['short','短发'],['long','长发'],['tails','双马尾']],sh:['#ffffff','#ff7a59','#4fb3ff','#ffd24d','#7bd389','#c58cff','#ff9ec7','#e0412f'],pt:['#1f3b73','#2b2b2b','#3d6b4f','#8a5a3b','#c0392b'],acc:[['none','无'],['cap','帽子'],['bow','蝴蝶结'],['glass','眼镜'],['crown','皇冠']]};
+let LOOK=Object.assign({sk:SK[0],hr:'#2b1d14',st:'short',sh:'#ffffff',pt:'#1f3b73',acc:'none',tag:'我'},store.get('kh-look')||{});
+const lookP=(x,y,s)=>person({...LOOK,x,y,s,long:LOOK.st==='long',tails:LOOK.st==='tails',tag:esc(LOOK.tag||'我'),tagt:LOOK.tag||'我'});
+function drawAvatar(){const a=$('#avatar');if(a)a.innerHTML=lookP(0,0,1.15)}
+function dressHTML(){const sw=(k,arr)=>arr.map(c=>`<button class="sw sm ${LOOK[k]===c?'on':''}" data-lk="${k}" data-v="${c}" style="background:${c}" aria-label="颜色"></button>`).join('');
+  const ch=(k,arr)=>arr.map(([v,n])=>`<button class="cls ${LOOK[k]===v?'on':''}" data-lk="${k}" data-v="${v}">${n}</button>`).join('');
+  return`<div class="dress"><svg class="prev" viewBox="-34 -84 68 88" aria-label="角色预览">${lookP(0,0,1)}</svg><div class="dopts">
+  <label class="f" for="tagin" style="margin-top:0">头顶名字</label><input class="inp" id="tagin" maxlength="6" value="${esc(LOOK.tag)}" style="max-width:200px">
+  <div class="drow"><span>肤色</span>${sw('sk',LOOKS.sk)}</div><div class="drow"><span>发型</span>${ch('st',LOOKS.st)}</div><div class="drow"><span>发色</span>${sw('hr',LOOKS.hr)}</div>
+  <div class="drow"><span>衣服</span>${sw('sh',LOOKS.sh)}</div><div class="drow"><span>裤裙</span>${sw('pt',LOOKS.pt)}</div><div class="drow"><span>配件</span>${ch('acc',LOOKS.acc)}</div></div></div>`}
+function bindDress(box){const upd=()=>{store.set('kh-look',LOOK);drawAvatar();const pv=box.querySelector('.prev');if(pv)pv.innerHTML=lookP(0,0,1)};
+  box.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{LOOK[b.dataset.lk]=b.dataset.v;box.querySelectorAll(`[data-lk="${b.dataset.lk}"]`).forEach(x=>x.classList.toggle('on',x===b));upd()});
+  const t=box.querySelector('#tagin');if(t)t.oninput=()=>{LOOK.tag=t.value.trim().slice(0,6)||'我';upd()}}
+const rp=()=>({sk:PR.p(SK),hr:PR.p(HR),sh:PR.p(SH),pt:PR.p(PT),long:PR.f()<.45});
+function stallSVG(i){const st=STALLS[i],cu=(S&&S.custom[i])||{},cx=cxOf(i),col=cu.col||CANOPY[i%CANOPY.length];
+  const cur=S&&S.stall===i,done=S&&S.stall>i,x0=cx-90;let s=`<g ${done?'':S&&!cur?'opacity=".9"':''}>`;
+  s+=`<rect x="${x0+6}" y="118" width="7" height="110" fill="#8a5a3b"/><rect x="${x0+167}" y="118" width="7" height="110" fill="#8a5a3b"/>`;
+  s+=`<polygon points="${x0-4},128 ${cx},96 ${x0+184},128" fill="${col}"/>`;
+  for(let j=0;j<9;j++){const f=j%2?'#fff':col;s+=`<rect x="${x0-4+j*20.9}" y="126" width="21" height="16" fill="${f}"/><circle cx="${x0+6.5+j*20.9}" cy="142" r="10.5" fill="${f}"/>`}
+  s+=`<rect x="${cx-62}" y="70" width="124" height="32" rx="10" fill="#fff" stroke="${col}" stroke-width="4"/><text x="${cx}" y="93" text-anchor="middle" font-size="19" fill="#2b1d14">${esc(cu.sign||st.n)}</text>`;
+  const d=cu.deco||[];
+  if(d.includes('bal'))[[-78,'#ff5c8a'],[-62,'#ffd23d'],[64,'#4fb3ff'],[80,'#7bd389']].forEach(([dx,c],k)=>{s+=`<line x1="${cx+dx}" y1="${60-k%2*8}" x2="${cx+dx*.9}" y2="112" stroke="#999"/><ellipse cx="${cx+dx}" cy="${50-k%2*8}" rx="11" ry="14" fill="${c}"/>`});
+  if(d.includes('lan'))[-60,0,60].forEach(dx=>{s+=`<line x1="${cx+dx}" y1="152" x2="${cx+dx}" y2="158" stroke="#333"/><ellipse cx="${cx+dx}" cy="168" rx="10" ry="12" fill="#e0412f"/><rect x="${cx+dx-5}" y="155" width="10" height="3" fill="#ffc83d"/><rect x="${cx+dx-5}" y="178" width="10" height="3" fill="#ffc83d"/>`});
+  if(d.includes('flo'))[-70,-40,40,70].forEach(dx=>{s+=`<g transform="translate(${cx+dx},${226})">${[0,72,144,216,288].map(a=>`<circle cx="${Math.cos(a*Math.PI/180)*5}" cy="${Math.sin(a*Math.PI/180)*5-6}" r="4.5" fill="#ff8fc7"/>`).join('')}<circle cx="0" cy="-6" r="3" fill="#ffd23d"/></g>`});
+  if(d.includes('star'))[-50,50].forEach(dx=>{s+=`<text x="${cx+dx}" y="66" text-anchor="middle" font-size="22" fill="#ffc83d">★</text>`});
+  s+=`<g class="${cur?'bob':''}" id="seller${i}">${person({x:cx,y:200,sk:SK[i%4],hr:HR[(i+1)%4],sh:SH[(i+2)%8],pt:'#333',long:i%2,legs:false})}</g>`;
+  s+=`<rect x="${x0+2}" y="178" width="176" height="50" rx="6" fill="#f5e1b8" stroke="#c89b5d" stroke-width="3"/><rect x="${x0+2}" y="172" width="176" height="10" rx="3" fill="#c89b5d"/>`;
+  s+=`<text x="${cx}" y="211" text-anchor="middle" font-size="15" fill="#8a5a3b">第 ${i+1} 关</text>`;
+  s+=`<text x="${cx-50}" y="172" font-size="22" text-anchor="middle">${st.e}</text><text x="${cx+50}" y="172" font-size="22" text-anchor="middle">${st.e}</text>`;
+  const lk=S&&(i>S.stall||i<(S.start||0)||i>=(S.end||NL));
+  if(lk&&!done)s+=`<g><rect x="${x0-8}" y="60" width="196" height="172" rx="14" fill="#3b2a1c" opacity=".42"/><circle cx="${cx}" cy="150" r="26" fill="#fff"/><rect x="${cx-11}" y="146" width="22" height="16" rx="3" fill="#7a6553"/><path d="M${cx-7},146 v-6 a7,7 0 0 1 14,0 v6" stroke="#7a6553" stroke-width="3.5" fill="none"/><text x="${cx}" y="196" text-anchor="middle" font-size="14" fill="#fff">未解锁</text></g>`;
+  if(done)s+=`<g><rect x="${cx-44}" y="104" width="88" height="22" rx="11" fill="#27ae60"/><text x="${cx}" y="120" text-anchor="middle" font-size="14" fill="#fff">✓ 已完成</text></g>`;
+  if(cur)s+=`<g class="arrow"><polygon points="${cx-12},38 ${cx+12},38 ${cx},56" fill="#e0412f"/><rect x="${cx-40}" y="12" width="80" height="26" rx="13" fill="#e0412f"/><text x="${cx}" y="31" text-anchor="middle" font-size="15" fill="#fff">就是这里!</text></g>`;
+  return s+'</g>'}
+function sceneSVG(){
+  const svg=$('#scene');svg.setAttribute('width',W);svg.setAttribute('viewBox',`0 0 ${W} 300`);svg.style.setProperty('--W',W+'px');$('#world').style.width=W+'px';
+  let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fcfff"/><stop offset="1" stop-color="#d8f1ff"/></linearGradient>
+  <pattern id="win" width="44" height="40" patternUnits="userSpaceOnUse"><rect x="8" y="8" width="28" height="22" rx="3" fill="#9fd3ef" stroke="#fff" stroke-width="3"/></pattern>
+  <pattern id="tile" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#f2d59b"/><path d="M0 20H40M20 0V20" stroke="#e5c27f" stroke-width="1.5"/></pattern></defs>
+  <rect width="${W}" height="300" fill="url(#sky)"/>`;
+  for(let k=0;k<7;k++)s+=`<g class="cloud" style="animation-delay:-${k*13}s;animation-duration:${80+k*9}s"><g transform="translate(${k*700},${18+(k%3)*12})"><ellipse cx="0" cy="0" rx="34" ry="13" fill="#fff"/><ellipse cx="22" cy="-8" rx="22" ry="14" fill="#fff"/><ellipse cx="-20" cy="-4" rx="18" ry="11" fill="#fff"/></g></g>`;
+  s+=`<rect x="0" y="150" width="${W}" height="42" fill="#e9dcc0"/><rect x="0" y="146" width="${W}" height="6" fill="#c0533a"/>${Array.from({length:Math.ceil(W/60)},(_,k)=>`<rect x="${k*60}" y="152" width="6" height="40" fill="#d6c49e"/>`).join('')}<g id="campusbg"></g>`;
+  for(let x=130;x<W;x+=SW){s+=`<rect x="${x-3}" y="140" width="6" height="55" fill="#8a5a3b"/><g fill="#3fa34d"><ellipse cx="${x-16}" cy="140" rx="22" ry="7" transform="rotate(-20 ${x-16} 140)"/><ellipse cx="${x+16}" cy="140" rx="22" ry="7" transform="rotate(20 ${x+16} 140)"/><ellipse cx="${x}" cy="134" rx="8" ry="16"/></g>`}
+  s+=`<rect x="0" y="190" width="${W}" height="110" fill="url(#tile)"/><rect x="0" y="190" width="${W}" height="5" fill="#d9b574"/>`;
+  s+=`<path d="M0 66 ${Array.from({length:Math.ceil(W/120)},(_,k)=>`Q${k*120+60} 84 ${k*120+120} 66`).join(' ')}" stroke="#7a4a2a" stroke-width="2" fill="none"/>`;
+  for(let x=10;x<W;x+=30){const y=66+Math.sin(((x%120)/120)*Math.PI)*13;s+=`<polygon points="${x-9},${y} ${x+9},${y} ${x},${y+16}" fill="${CANOPY[(x/30|0)%CANOPY.length]}"/>`}
+  CATS.forEach((C,c)=>{const x=cxOf(c*5)-138;s+=`<rect x="${x-3}" y="66" width="6" height="150" fill="#7a4a2a"/><path d="M${x+3},70 h92 l-12,17 l12,17 h-92z" fill="${C.col}"/><text x="${x+44}" y="93" text-anchor="middle" font-size="15" fill="#fff">${C.n}区</text>`});
+  s+=`<g id="stalls"></g>`;
+  for(let k=0;k<26;k++){const r=k%2,d=50+PR.i(0,50);s+=`<g class="wk ${r?'r':''}" style="--d:${d}s;--dl:-${PR.i(0,d)}s"><g transform="translate(0,${240+PR.i(-4,6)})"><g class="bob"><g transform="scale(${r?-1:1},1)">${person({...rp(),s:.95})}</g></g></g></g>`}
+  s+=`<g id="avatar"></g>`;
+  for(let i=0;i<NL;i++){const x=cxOf(i)+130,f=STALLS[i].e;
+    s+=`<rect x="${x-44}" y="270" width="12" height="6" fill="#8a5a3b"/><rect x="${x+32}" y="270" width="12" height="6" fill="#8a5a3b"/>`;
+    s+=`<g class="eat" style="animation-delay:-${i*.3}s">${person({...rp(),x:x-38,y:274,legs:false,s:.9})}</g><g class="eat" style="animation-delay:-${i*.5+.6}s">${person({...rp(),x:x+38,y:274,legs:false,s:.9})}</g>`;
+    s+=`<rect x="${x-46}" y="258" width="16" height="22" rx="3" fill="#d1495b"/><rect x="${x+30}" y="258" width="16" height="22" rx="3" fill="#d1495b"/>`;
+    s+=`<rect x="${x-28}" y="262" width="56" height="10" rx="3" fill="#fff" stroke="#c89b5d" stroke-width="2"/><rect x="${x-3}" y="272" width="6" height="24" fill="#8a5a3b"/><rect x="${x-14}" y="294" width="28" height="4" fill="#8a5a3b"/><text x="${x}" y="262" text-anchor="middle" font-size="16">${f}</text>`}
+  for(let k=0;k<6;k++){const d=40+PR.i(0,30),r=k%2;s+=`<g class="wk ${r?'r':''}" style="--d:${d}s;--dl:-${PR.i(0,d)}s"><g transform="translate(0,300)"><g class="bob"><g transform="scale(${r?-1.1:1.1},1.1)">${person(rp())}</g></g></g></g>`}
+  svg.innerHTML=s;fitStage();drawCampusBg();drawStalls();drawAvatar();placeAvatar(false)}
+function drawStalls(){const g=$('#stalls');if(g)g.innerHTML=STALLS.map((_,i)=>stallSVG(i)).join('')}
+const KF=()=>innerWidth<=600?.77:innerWidth<1000?1.1:1.34;
+function fitStage(){const k=KF();$('#stage').style.height=$('#world').style.height=Math.round(300*k)+'px';$('#scene').style.transform=`scale(${k})`}
+function stageW(){return $('#stage').clientWidth/KF()}
+function placeAvatar(walk){const i=S?Math.min(S.stall,NL-1):0,x=cxOf(i)-70,av=$('#avatar');
+  av.style.transform=`translate(${x}px,244px)`;if(walk){av.classList.add('walking');setTimeout(()=>av.classList.remove('walking'),1650)}
+  const k=KF(),sw=stageW();$('#world').style.transform=`translateX(${-Math.max(0,Math.min(cxOf(i)-sw/2,W-sw))*k}px)`}
+function coin(txt){const i=S.stall,fx=$('#fx'),d=document.createElement('div'),k=KF();d.className='coin';d.textContent=txt;
+  d.style.left=cxOf(i)*k+'px';d.style.top=150*k+'px';fx.appendChild(d);setTimeout(()=>d.remove(),1600);
+  const sl=$('#seller'+i);if(sl){sl.classList.remove('pop');void sl.getBBox();sl.classList.add('pop')}}
+addEventListener('resize',()=>{fitStage();placeAvatar(false)});
+
+/* ===== 游戏状态 ===== */
+let S=null,ROOM=null,NR=null,OPP=null,DB=null,USER=null,UID=null,DL=null,tmr=null,qs=[],curQ=null,att=0,shown=false,t0=0,busy=false;
+const POOLS=[['add','sub','mul','div','sum','max','min'],['mix','large','small','maxmin','sumsub','if1','rank'],['restock','mif','ifand','ifor','vlook','vlook2']];
+function makePlan(seed){const R=RNG(seed),plan=[];
+  for(let i=0;i<NL;i++){const c=catOf(i),n=c===2?R.i(4,5):R.i(5,6),ps=R.sh(POOLS[c]).slice(0,n);
+    if(c===2)ps.push(i===NL-1?'boss':R.f()<.5?'big':'stock');plan.push(ps)}
+  return plan}
+function menuOf(i){const cu=S.custom[i]||{},pr=cu.prices||{},ev=eventOf(i),dc=ev?ev.dc:0;return STALLS[i].menu.map(x=>({...x,p:pr[x.n]!=null?pr[x.n]:x.p,c:Math.round((x.c+dc)*100)/100,p0:x.p}))}
+/* 第15关起：突发事件 */
+const EVENTS=[{n:'风和日丽',d:1,dc:0,msg:'天气很好，一切正常，好好做生意吧！'},{n:'下大雨',d:.7,dc:0,msg:'突然下大雨，客人少了三成！'},{n:'校长巡视',d:1.5,dc:0,msg:'校长带着来宾巡视，人潮多了五成！'},
+ {n:'网红来打卡',d:2,dc:0,msg:'网红来直播打卡，人潮加倍！'},{n:'食材涨价',d:1,dc:.5,msg:'食材涨价，每份成本多了 RM0.50，题目里的成本也会变高。'},{n:'校友回娘家',d:1.2,dc:0,msg:'校友回来支持，人潮多了两成。'}];
+function eventOf(i){return S&&i>=X2?EVENTS[RNG(S.seed^hashStr('ev'+i)).i(0,EVENTS.length-1)]:null}
+/* 定价影响销量：价格越高，卖出越少 */
+const sold=(x,p,ev)=>Math.max(0,Math.round(30*Math.pow(x.p0/p,2)*(ev?ev.d:1)));
+function priceResult(i){const ev=eventOf(i),m=menuOf(i);let tot=0;const rows=m.map(x=>{const q=sold(x,x.p,ev),pf=Math.round((x.p-x.c)*q*100)/100;tot+=pf;return{n:x.n,p:x.p,c:x.c,q,pf}});
+  return{rows,tot:Math.round(tot*100)/100,bonus:Math.max(0,Math.min(100,Math.round(tot/10)))*2}}
+/* 道具与徽章 */
+const SHOP=[{k:'time',n:'延时卡',p:30,d:'这一题多 30 秒'},{k:'cat',n:'招财猫',p:50,d:'下一次答对，基金再加倍'}];
+const BADGES={streak5:['连胜高手','连续 5 题一次答对'],streak10:['连胜王者','连续 10 题一次答对'],vlook:['VLOOKUP 大师','VLOOKUP 题一次答对 3 题'],ifpro:['IF 达人','IF 类题目一次答对 8 题'],
+ bigboss:['大订单达人','完成 3 个大订单都没看答案'],noLate:['零超时','完成全部题目都没有超时'],indep:['独立掌柜','完成全部题目都没看答案'],pkwin:['PK 冠军','在双人 PK 中获胜'],xlmaster:['Excel 达人','完成初级、中级、高级三张地图']};
+function giveBadge(k){if(!S.badges)S.badges=[];if(S.badges.includes(k))return;S.badges.push(k);toast(`获得徽章：${BADGES[k][0]}！`)}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);sfx('lv');setTimeout(()=>d.remove(),3200)}
+const badgeNames=()=>{const b=(S.badges||[]).map(k=>BADGES[k][0]),t=loveTier(loveCount());if(t)b.push(`爱心${t[1]}徽章`);return b};
+function genStall(i){const ev=eventOf(i);return S.plan[i].map((t,j)=>{const R=RNG(S.seed^hashStr(i+'-'+j+t));const q=(MGEN[t]||GEN[t])(R,R.sh(menuOf(i)));q.type=q.type||t;
+  if(ev&&ev.n!=='风和日丽')q.sc=`【${ev.n}】`+q.sc;return q})}
+function newState(o){const seed=o.seed>>>0,st0=(o.cat||0)*5;return{v:2,name:o.name,cls:o.cls,email:o.email,mode:o.mode,seed,plan:makePlan(seed),start:o.mode==='pk'?st0:0,end:o.mode==='pk'?st0+5:NL,stall:o.mode==='pk'?st0:0,cs:[0,1,2].map(()=>({q:0,first:0,late:0,rev:0,m:0})),campus:{main:0,room:0,lib:0,gym:0,court:0,park:0,med:0,names:[]},dcerts:[],donated:0,qi:0,money:0,sm:0,custom:{},stats:{q:0,first:0,time:0,late:0,rev:0,wrong:0,streak:0,vl:0,ifc:0,big:0},inv:{time:0,hint:0,cat:0},catOn:false,badges:[],unlockSeen:false}}
+/* 评分（满分 100）：完成度 30 + 一次答对 40 + 独立完成 15 + 准时 15 */
+function catScore(c){const st=S.cs[c],tot=S.plan.slice(c*5,c*5+5).reduce((n,p)=>n+p.length,0),a=Math.min(st.q,tot);
+  const comp=tot?a/tot*30:0,acc=a?st.first/a*40:0,ind=a?(a-st.rev)/a*15:0,ont=a?(a-st.late)/a*15:0;
+  return{score:Math.max(0,Math.min(100,Math.round(comp+acc+ind+ont))),qd:a,qt:tot,acc:a?Math.round(st.first/a*100):0,money:st.m}}
+function scoreOf(){const st=S.stats,cats=[];for(let c=catOf(S.start);c<=catOf(S.end-1);c++)cats.push(c);
+  const sc=[0,1,2].map(c=>catScore(c).score),tot=S.plan.slice(S.start,S.end).reduce((n,p)=>n+p.length,0),a=Math.min(st.q,tot);
+  return{score:Math.round(cats.reduce((n,c)=>n+sc[c],0)/cats.length),s1:sc[0],s2:sc[1],s3:sc[2],qd:a,qt:tot,acc:a?Math.round(st.first/a*100):0,rev:st.rev||0,late:st.late}}
+function save(){if(S&&S.mode==='solo')store.set(SAVE,S);sync();pushFund()}
+function sync(){if(NR&&S)NR.presence({n:S.name,c:S.cls,ready:true,lv:S.stall,qi:S.qi,m:S.money,done:S.stall>=S.end}).catch(()=>{})}
+
+/* ===== HUD ===== */
+function hud(){const h=$('#hud');if(!S){h.hidden=true;return}h.hidden=false;
+  const op=OPP&&S.mode==='pk'?(()=>{const p=oppPeer();const pr=p?p.presence:OPP.last||{};return`<span class="chip" id="opp">对手 ${esc(pr.n||'?')}：第 <b>${Math.min((+pr.lv||0)+1,NL)}</b> 关 · RM ${+pr.m||0}${p?'':' · 离线'}</span>`})():'';
+  const lt=loveTier(loveCount());
+  h.innerHTML=`<span class="chip"><b>${esc(S.name)}</b> · ${esc(S.cls)}</span>${S.mode==='solo'?`<span class="chip xlrank">称号：${rankOf()}</span>`:''}${lt?`<span class="chip lovebadge" style="--lc:${lt[2]}">爱心${lt[1]}</span>`:''}<span class="chip" style="border-color:${CATS[catOf(Math.min(S.stall,NL-1))].col}">${CATS[catOf(Math.min(S.stall,NL-1))].n} · 第 <b>${Math.min(S.stall+1,NL)}</b> 关</span>${S.mode==='solo'&&curQ?'<button class="btn w s" id="mapBtn">回到地图</button>':''}<span class="chip money ${S.stall>=X2?'x2':''}">RM ${S.money}</span>${op}<span class="sp"></span>
+  <button class="btn w s" id="mBtn">${AU.on?'音乐：开':'音乐：关'}</button>${S.stall>=X2&&S.stall<S.end?'<button class="btn w s" id="shopBtn">道具商店</button><button class="btn w s" id="songBtn">换歌曲</button><button class="btn w s" id="decoBtn">装饰档口</button>':''}`;
+  $('#mBtn').onclick=()=>{auInit();music(!AU.on)};if($('#mapBtn'))$('#mapBtn').onclick=()=>{clearInterval(tmr);curQ=null;save();mapView()};
+  if($('#songBtn')){$('#songBtn').onclick=()=>prep(false);$('#decoBtn').onclick=()=>prep(false);$('#shopBtn').onclick=()=>shop()}}
+function shop(after){S.inv=S.inv||{time:0,hint:0,cat:0};
+  modal(`<h2 class="disp">道具商店</h2><p>用筹得的爱心基金买道具。你现在有 <b>RM ${S.money}</b>。</p><div class="plist">${SHOP.map(x=>`<div class="prow"><span><b>${x.n}</b> <span class="mut">${x.d}</span><br><span class="mut">已有 ${S.inv[x.k]||0} 个</span></span><b>RM ${x.p}</b><button class="btn g s" data-buy="${x.k}" ${S.money<x.p?'disabled':''}>购买</button></div>`).join('')}</div>
+  <p class="tip">道具在答题时，题目上方的「我的道具」里使用。</p><div class="row"><button class="btn w" id="sx">关闭</button></div>`,()=>{
+  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const x=SHOP.find(y=>y.k===b.dataset.buy);if(S.money<x.p)return;S.money-=x.p;S.inv[x.k]=(S.inv[x.k]||0)+1;save();hud();sfx('ok');shop(after)});
+  $('#sx').onclick=()=>{closeM();if(after)after();else{const pb=$('#items');if(pb&&curQ)drawItems()}}})}
+
+/* ===== 登入 ===== */
+let LG={cls:'',mode:'solo'};
+const TIPS=['大家好！我是包包老板。这里是用 Excel 帮档口记账的闯关游戏。用学校账号登入，填好名字、选好班级，一起成为 Excel 达人吧！',
+ '义卖会有初级、中级、高级三张地图，每张 5 关。完成一关，才能解锁下一关；完成一张地图，就升一级 Excel 称号：Excel 新手、Excel 好手、Excel 达人！',
+ '在黄色的格子输入「=」开头的公式，再按 Enter。不会的话，看左边的「这题怎么算」，或按「免费提示」！',
+ '越快答对，爱心基金越多！时间到了别紧张，继续答，还是有基本基金拿。',
+ '到了高级地图，基金变双倍！还有大订单、突发事件、道具商店，自己定的价格会影响卖出多少份哦。',
+ '想比赛？选双人 PK，和同学选同一张地图、输入同一个房间号码，赢的人多拿 RM50！'];
+TIPS.push('赚到的爱心基金，可以在「爱心建校」捐助学校：盖课室、图书馆、体育馆、篮球场、停车场，还可以支持「宽柔中学教职员工医药基金」。捐满一个阶段送爱心奖状（小额捐助也可以，但没有奖状），集满奖状还能升级爱心徽章！');
+const BUN=`<svg class="bun" viewBox="0 0 160 160" aria-label="包包老板"><ellipse cx="80" cy="152" rx="46" ry="6" fill="#0002"/><g class="bunb">
+<g class="wave"><ellipse cx="141" cy="96" rx="10" ry="13" fill="#fff6e6" stroke="#e8cfa6" stroke-width="3"/></g><ellipse cx="19" cy="108" rx="9" ry="12" fill="#fff6e6" stroke="#e8cfa6" stroke-width="3"/>
+<path d="M22,118 C14,70 46,38 80,38 C114,38 146,70 138,118 C134,142 26,142 22,118Z" fill="#fff6e6" stroke="#e8cfa6" stroke-width="3"/>
+<path d="M80,40 q-8,10 -20,13 M80,40 q8,10 20,13 M80,40 q-3,12 -6,19 M80,40 q3,12 6,19" stroke="#e8cfa6" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="80" cy="38" r="6" fill="#fff6e6" stroke="#e8cfa6" stroke-width="3"/>
+<ellipse cx="62" cy="86" rx="5.5" ry="7" fill="#2b1d14"/><ellipse cx="98" cy="86" rx="5.5" ry="7" fill="#2b1d14"/><circle cx="64" cy="83" r="2" fill="#fff"/><circle cx="100" cy="83" r="2" fill="#fff"/>
+<ellipse cx="48" cy="100" rx="9" ry="5.5" fill="#ff9aa8"/><ellipse cx="112" cy="100" rx="9" ry="5.5" fill="#ff9aa8"/><path d="M71,99 q9,11 18,0z" fill="#e0412f" stroke="#2b1d14" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M50,114 h60 v10 q-30,14 -60,0z" fill="#e0412f"/><path d="M80,129 l-5,-5 a3,3 0 0 1 5,-4 a3,3 0 0 1 5,4z" fill="#fff"/></g></svg>`;
+function login(){S=null;hud();clearInterval(tmr);drawStalls();placeAvatar(false);if(LG.mode!=='pk')LG.mode='solo';
+  $('#panel').innerHTML=`<div class="home"><div class="card"><h1 class="disp">欢迎来到爱心义卖会！</h1><p class="xltag">一起闯关，用 Excel 帮档口记账，成为 <b>Excel 达人</b>！</p>
+  <div class="xlpath">${CATS.map((C,c)=>`<span style="--mc:${C.col}"><b>${C.r}</b><small>完成${C.n}地图</small></span>`).join('<i>→</i>')}</div><p class="mut">第一次玩？先按画面右上角的「游戏玩法」，还可以「角色装扮」和看「班级排行榜」。</p>
+  <label class="f" for="em">学校电邮</label><input class="inp" id="em" type="email" maxlength="60" placeholder="jb学号@foonyew.edu.my" autocomplete="username" spellcheck="false"><div class="tip" id="emt">只限新山宽中的 foonyew.edu.my 学校账号</div>
+  <label class="f" for="nm">中文全名</label><input class="inp" id="nm" maxlength="10" placeholder="例如：陈美玲" autocomplete="off">
+  <label class="f">班级</label>${CLASSES.map(g=>`<div class="clsgrp">${g.map(c=>`<button class="cls ${LG.cls===c?'on':''}" data-c="${c}">${c}</button>`).join('')}</div>`).join('')}
+  <label class="f">游戏模式</label><div class="modes">
+   <button class="mode" data-m="solo"><b>单人闯关</b><span class="mut">完成 20 关下载奖状，进度会自动保存</span></button>
+   <button class="mode" data-m="pk" id="pkMode"><b>双人连线 PK <span class="pklock" id="pkTag"></span></b><span class="mut">两人用各自的电脑，输入同一个房间号码一起比赛</span></button></div>
+  <div id="pkBox" hidden><label class="f">比赛地图（两人要选一样的）</label><div class="clsgrp">${CATS.map((C,c)=>`<button class="cls ${LG.pc===c?'on':''}" data-pc="${c}">${C.n} · ${C.map}</button>`).join('')}</div><label class="f" for="code">房间号码（4 位数字，两人要输入一样的）</label><div class="row" style="margin-top:0"><input class="inp" id="code" inputmode="numeric" maxlength="4" style="max-width:180px;letter-spacing:6px"><button class="btn w" id="rnd">随机号码</button></div></div>
+  <div class="err" id="err"></div><div class="row"><button class="btn g" id="start" style="font-size:20px;padding:10px 34px">开始义卖！</button></div></div></div>`;
+  const setMode=m=>{LG.mode=m;document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#pkBox').hidden=m!=='pk'};setMode(LG.mode);
+  if(LG.em)$('#em').value=LG.em;acctEmail().then(a=>{const i=$('#em');if(a&&i&&SCHOOL.test(a)){i.value=a;i.readOnly=true;$('#emt').textContent='已用学校账号登入：'+a;if(window.FAIR_LOGOUT){const b=document.createElement('button');b.type='button';b.className='linkbtn';b.textContent='登出 / 切换账号';b.onclick=window.FAIR_LOGOUT;$('#emt').append(' ',b)}}});
+  document.querySelectorAll('.cls[data-c]').forEach(b=>b.onclick=()=>{LG.cls=b.dataset.c;document.querySelectorAll('.cls[data-c]').forEach(x=>x.classList.toggle('on',x===b))});
+  document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(b.dataset.m==='pk'&&PKOPEN!==true){$('#err').textContent=PKOPEN===false?'双人 PK 目前未开放，请等老师开放。':'正在检查双人 PK 是否开放…';return}$('#err').textContent='';setMode(b.dataset.m)});
+  const pkUi=()=>{const t=$('#pkTag'),m=$('#pkMode');if(!t)return;t.textContent=PKOPEN===true?'':PKOPEN===false?'未开放':'检查中…';m.classList.toggle('off',PKOPEN!==true);if(PKOPEN!==true&&LG.mode==='pk')setMode('solo')};
+  pkUi();loadPk(pkUi);
+  LG.pc=LG.pc||0;document.querySelectorAll('[data-pc]').forEach(b=>{b.classList.toggle('on',+b.dataset.pc===LG.pc);b.onclick=()=>{LG.pc=+b.dataset.pc;document.querySelectorAll('[data-pc]').forEach(x=>x.classList.toggle('on',x===b))}});
+  $('#rnd').onclick=()=>{$('#code').value=String(1000+Math.floor(Math.random()*9000))};
+  $('#start').onclick=async()=>{try{speechSynthesis.cancel()}catch(e){};auInit();if(AU.on)music(true);
+    const name=$('#nm').value.trim(),er=$('#err');
+    if(!/^[一-龥·]{2,10}$/.test(name))return er.textContent='请输入中文全名（2–10 个中文字）。';
+    if(!LG.cls)return er.textContent='请点选你的班级。';
+    const email=$('#em').value.trim().toLowerCase();LG.em=email;
+    if(!SCHOOL.test(email))return er.textContent='请输入学校电邮，格式是 jb学号@foonyew.edu.my。';
+    const acct=await acctEmail();
+    if(window.claude&&!acct&&!(USER&&await USER.isOwner().catch(()=>false)))return er.textContent='请先用 foonyew.edu.my 学校账号登入 claude.ai，再打开这个游戏。';
+    if(acct&&!SCHOOL.test(acct))return er.textContent='你目前登入的不是 foonyew.edu.my 学校账号，请换学校账号登入。';
+    if(acct&&acct!==email)return er.textContent='你输入的电邮和目前登入的账号（'+acct+'）不一样。';
+    if(LG.mode==='solo'){const sv=store.get(SAVE);
+      if(sv&&sv.name===name&&sv.cls===LG.cls&&sv.email===email&&sv.v===2&&sv.stall+sv.qi>0)return modal(`<h2 class="disp">欢迎回来，${esc(name)}！</h2><p>你上次玩到第 ${sv.stall+1} 关，已筹得 RM ${sv.money-(sv.sm||0)}。继续的话会回到地图，第 ${sv.stall+1} 关会重新开始，题目会重新随机。</p><div class="row"><button class="btn g" id="cont">继续上次进度</button><button class="btn w" id="fresh">重新开始</button></div>`,()=>{
+        $('#cont').onclick=()=>{S=sv;S.money-=S.sm||0;if(S.cs&&S.stall<NL)S.cs[catOf(S.stall)].m-=S.sm||0;S.sm=0;S.qi=0;S.seed=rseed();S.plan=makePlan(S.seed);closeM();startGame(true)};
+        $('#fresh').onclick=()=>{store.del(SAVE);closeM();S=newState({name,email,cls:LG.cls,mode:'solo',seed:rseed()});startGame()}});
+      S=newState({name,email,cls:LG.cls,mode:'solo',seed:rseed()});return startGame()}
+    if(PKOPEN!==true)return er.textContent='双人 PK 目前未开放，请等老师开放。';
+    const code=$('#code').value.trim();if(!/^\d{4}$/.test(code))return er.textContent='请输入 4 位数字的房间号码。';
+    if(!ROOM)return er.textContent='这里暂时无法连线：请用 claude.ai 账号登入后，打开老师分享的网页。';
+    er.textContent='连线中…';
+    try{NR=await ROOM.join('fair-'+code+'-'+LG.pc)}catch(e){NR=null;return er.textContent='连线失败，请稍后再试。'}
+    S=newState({name,email,cls:LG.cls,mode:'pk',cat:LG.pc,seed:rseed()});S.code=code;lobby()}}
+/* 双人 PK 开关：Google 版由老师在后台开放；其他环境不锁 */
+let PKOPEN=null;
+function loadPk(cb){if(!(window.google&&google.script&&google.script.run)){PKOPEN=true;cb&&cb();return}
+  google.script.run.withSuccessHandler(r=>{PKOPEN=!!(r&&r.pk);cb&&cb()}).withFailureHandler(()=>{PKOPEN=false;cb&&cb()}).getSettings()}
+function rseed(){try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return Math.floor(Math.random()*4294967295)}}
+
+/* ===== 连线大厅 ===== */
+let ready=false,started=false;
+const others=()=>NR?NR.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.n):[];
+const oppPeer=()=>OPP&&NR?NR.peers().find(p=>p.peer===OPP.peer):null;
+function lobby(){ready=false;started=false;OPP=null;hud();$('#hud').hidden=true;
+  NR.presence({n:S.name,c:S.cls,ready:false,lv:0,m:0,done:false,sd:S.seed}).catch(()=>{});
+  NR.onPeers(()=>{if(!started)drawLobby();else{const p=oppPeer();if(p)OPP.last=p.presence;hud();if(S&&S.stall>=S.end)endPK()}});drawLobby()}
+function drawLobby(){const os=others();
+  $('#panel').innerHTML=`<div class="card"><h2 class="disp">双人连线 PK 等候室</h2><p>比赛地图：<b>${CATS[catOf(S.start)].n} · ${CATS[catOf(S.start)].map}</b>（5 关）　房间号码</p><div class="code">${esc(S.code)}</div>
+  <p class="mut">请同学在自己的电脑打开同一个网页，选择「双人连线 PK」，选同一张地图，输入同样的号码。两人都按「准备好了」就开始。</p>
+  <div class="peers"><div class="peer"><span><b>${esc(S.name)}</b>（你）· ${esc(S.cls)}</span><span>${ready?'已准备':'未准备'}</span></div>
+  ${os.length?os.slice(0,3).map(p=>`<div class="peer"><span><b>${esc(p.presence.n)}</b> · ${esc(p.presence.c||'')}</span><span>${p.presence.ready?'已准备':'未准备'}</span></div>`).join(''):'<div class="peer"><span class="mut">等待对手加入…</span></div>'}</div>
+  ${os.length>1?'<p class="err">这个房间超过两个人了，请换一个房间号码。</p>':''}
+  <div class="row"><button class="btn g" id="rdy" ${ready?'disabled':''}>${ready?'等待对手准备…':'准备好了'}</button><button class="btn w" id="back">离开房间</button></div></div>`;
+  $('#rdy').onclick=()=>{ready=true;NR.presence({ready:true}).catch(()=>{});drawLobby()};
+  $('#back').onclick=()=>{NR.leave().catch(()=>{});NR=null;login()};
+  if(ready&&os.length===1&&os[0].presence.ready){started=true;OPP={peer:os[0].peer,last:os[0].presence};const o=+os[0].presence.sd>>>0;if(o&&o<S.seed){S.seed=o;S.plan=makePlan(o)}startGame()}}
+
+/* ===== 闯关流程 ===== */
+function startGame(resume){S.campus=Object.assign({main:0,room:0,lib:0,gym:0,court:0,park:0,med:0,names:[]},S.campus||{});S.dcerts=S.dcerts||[];S.donated=S.donated||0;S.cs=S.cs||[0,1,2].map(()=>({q:0,first:0,late:0,rev:0,m:0}));S.start=S.start||0;S.end=S.end||NL;S.inv=S.inv||{time:0,hint:0,cat:0};S.badges=S.badges||[];['streak','vl','ifc','big','rev','wrong'].forEach(k=>{S.stats[k]=S.stats[k]||0});sceneSVG();hud();if(!resume){save()}if(S.mode==='solo')mapView();else startStall(resume)}
+function startStall(resume){if(S.stall>=S.end)return finish();qs=genStall(S.stall);if(!resume){S.qi=0;S.sm=0}drawStalls();placeAvatar(false);hud();
+  if(S.stall>=X2&&!resume)return prep(true);showQ()}
+let stp=0,allFirst=true;
+function showQ(){const q=qs[S.qi];curQ=q;att=0;shown=false;busy=false;t0=Date.now();stp=0;allFirst=true;q.lim=q.multi?q.steps.length*55+30:LIMIT[q.diff];drawQ()}
+function curStep(){return curQ.multi?stepQ(curQ,stp):curQ}
+function drawQ(){const Q=curQ,q=curStep(),done=Q.multi?Q.steps.slice(0,stp).map(x=>x.target):[],todo=Q.multi?Q.steps.slice(stp+1).map(x=>x.target):[];
+  const st=STALLS[S.stall],cols=Math.max(...Object.keys(q.sheet).concat([q.target]).map(k=>colN(k.match(/[A-Z]+/)[0]))),rows=Math.max(...Object.keys(q.sheet).concat([q.target]).map(k=>+k.match(/\d+/)[0]));
+  let tb='<tr><th></th>'+Array.from({length:cols},(_,c)=>`<th>${colL(c+1)}</th>`).join('')+'</tr>';
+  for(let r=1;r<=rows;r++){tb+=`<tr><th>${r}</th>`;for(let c=1;c<=cols;c++){const k=colL(c)+r,v=q.sheet[k];
+    const cl=k===q.target?'t':done.includes(k)?'t ok':todo.includes(k)?'nx':r===1&&v!=null?'h':typeof v==='number'?'n':'';tb+=`<td class="${cl}" data-c="${k}">${k===q.target?'?':todo.includes(k)?'…':esc(fmtV(v))}</td>`}tb+='</tr>'}
+  $('#panel').innerHTML=`<div class="card qcard"><div class="qtop"><span class="tag">第 ${S.stall+1} 关 · ${esc(S.custom[S.stall]&&S.custom[S.stall].sign||st.n)}档口</span><span class="tag o">第 ${S.qi+1} / ${qs.length} 题</span>${Q.multi?`<span class="tag" style="background:#7d5ba6">${Q.type==='boss'?'最终挑战 · 总结报表':'大订单挑战'}</span>`:''}<span class="tag y">${esc(q.fn)}</span><span class="stars" title="难度">${'★'.repeat(q.diff)}${'☆'.repeat(3-q.diff)}</span>${S.stall>=X2?'<span class="tag" style="background:#e0a91c">基金双倍</span>':''}</div>
+  ${S.stall>=X2?'<div class="items" id="items"></div>':''}
+  <div class="timer" id="tm"><i></i><span></span></div>
+  <p class="scn"><b>情境</b>${esc(Q.sc)}</p>${Q.multi?`<div class="steps">${Q.steps.map((x,k)=>`<span class="${k<stp?'ok':k===stp?'on':''}">${k<stp?'✓ ':''}步骤 ${k+1}：${x.target}</span>`).join('')}</div>`:''}
+  <p class="ask">任务：在 <b style="color:var(--xl)">${q.target}</b> 输入公式。${esc(q.ask)}</p>
+  <div class="qbody"><dl class="guide"><dt>这题怎么算</dt><dd>${esc(q.how)}</dd><dt>${esc(q.fn)} 的写法</dt><dd><code>${esc(q.syn)}</code></dd><dt>提醒</dt><dd>${esc(q.tip)}</dd></dl>
+  <div class="calc"><div class="xlbar"><i>X</i>Excel 账本 · ${esc(S.custom[S.stall]&&S.custom[S.stall].sign||st.n)}档口.xlsx</div><div class="sheet"><table class="xl">${tb}</table></div>
+  <div class="pal" id="pal"><div class="prow2"><span>符号</span>${SYMS.map(([t,v,l])=>`<button type="button" class="pk" data-ins="${esc(v)}" title="${esc(l)}">${esc(t)}</button>`).join('')}</div>
+  <div class="prow2"><span>函数</span>${FUNS.map(f=>`<button type="button" class="pk fn ${q.req.includes(f)?'hot':''}" data-ins="${f}(">${f}</button>`).join('')}<button type="button" class="pk" data-ins="TRUE">TRUE</button><button type="button" class="pk" data-ins="FALSE">FALSE</button><button type="button" class="pk del" data-del="1" title="删除前一个字">删除</button></div></div>
+  <div class="fbar"><div class="fx"><b>fx</b><span>${q.target}</span><input id="fin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="=" aria-label="公式"></div><button class="btn g" id="go">提交</button><button class="btn w" id="fh">免费提示</button><button class="btn w" id="ab" hidden>显示答案</button></div>
+  <div class="tip">小技巧：点一下表格里的储存格可以把位置放进公式；按住拖拉可以选范围。按 Enter 提交。</div>
+  <div class="fb" id="fb"></div><div id="hint"></div></div></div></div>`;
+  $('#pal').onmousedown=e=>{if(e.target.closest('.pk'))e.preventDefault()};
+  $('#pal').onclick=e=>{const b=e.target.closest('.pk');if(!b)return;const i=$('#fin');
+    if(b.dataset.del){const p=i.selectionStart,q2=i.selectionEnd;if(p!==q2){i.value=i.value.slice(0,p)+i.value.slice(q2);i.setSelectionRange(p,p)}else if(p>0){i.value=i.value.slice(0,p-1)+i.value.slice(p);i.setSelectionRange(p-1,p-1)}i.focus();return}
+    const v=b.dataset.ins;if(v==='""'){ins('""');const p=i.selectionStart;i.setSelectionRange(p-1,p-1)}else if(v==='='&&i.value.startsWith('=')){i.focus()}else ins(v)};
+  const inp=$('#fin');inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')submit()};$('#go').onclick=submit;
+  if(att>=4)$('#ab').hidden=false;
+  let hl=0;$('#fh').onclick=()=>{hl++;const a=curStep().ans,fs=[...new Set((a.match(/[A-Z]+(?=\()/g)||[]))];
+    const lv=[`先想想：这题要用 ${fs.length?fs.join('、'):'运算符号'}，公式要以 = 开头。`,`公式的结构：${a.replace(/\$?[A-Z]{1,2}\$?\d+/g,'□')}（□ 是要填的储存格）`,`要用到的储存格：${[...new Set(a.match(/\$?[A-Z]{1,2}\$?\d+(:\$?[A-Z]{1,2}\$?\d+)?/g)||[])].join('、')}`];
+    $('#hint').innerHTML=`<div class="hint">免费提示 ${Math.min(hl,3)}/3：${esc(lv[Math.min(hl,3)-1])}</div>`;if(hl>=3)$('#fh').disabled=true;$('#fin').focus()};
+  $('#ab').onclick=()=>{shown=true;$('#hint').innerHTML=`<div class="hint">参考答案：<b>${esc(curStep().ans)}</b><br>请自己输入一次再提交（这题只获得基本基金）。</div>`};
+  drawItems();
+  let a0=null;const tbl=document.querySelector('.xl');
+  tbl.onmousedown=e=>{const td=e.target.closest('td');if(!td)return;e.preventDefault();a0=td.dataset.c;mark(a0,a0)};
+  tbl.onmouseover=e=>{const td=e.target.closest('td');if(a0&&td)mark(a0,td.dataset.c)};
+  addEventListener('mouseup',function mu(e){removeEventListener('mouseup',mu);},{once:true});
+  tbl.onmouseup=e=>{const td=e.target.closest('td');if(!a0||!td)return;const b=td.dataset.c;ins(a0===b?a0:rng(a0,b));a0=null;setTimeout(()=>mark(),300)};
+  clearInterval(tmr);tmr=setInterval(tickT,200);tickT()}
+function rng(a,b){const[c1,r1]=splitRef(a),[c2,r2]=splitRef(b);return colL(Math.min(c1,c2))+Math.min(r1,r2)+':'+colL(Math.max(c1,c2))+Math.max(r1,r2)}
+function mark(a,b){document.querySelectorAll('.xl td.sel').forEach(t=>t.classList.remove('sel'));if(!a)return;const[c1,r1]=splitRef(a),[c2,r2]=splitRef(b);
+  document.querySelectorAll('.xl td').forEach(t=>{const[c,r]=splitRef(t.dataset.c);if(c>=Math.min(c1,c2)&&c<=Math.max(c1,c2)&&r>=Math.min(r1,r2)&&r<=Math.max(r1,r2))t.classList.add('sel')})}
+function ins(txt){const i=$('#fin');if(!i.value)i.value='=';const p=i.selectionStart==null||document.activeElement!==i?i.value.length:i.selectionStart,e=i.selectionEnd==null?p:i.selectionEnd;
+  i.value=i.value.slice(0,p)+txt+i.value.slice(e);i.focus();i.setSelectionRange(p+txt.length,p+txt.length)}
+function remain(){return curQ.lim-(Date.now()-t0)/1000}
+function drawItems(){const el=$('#items');if(!el)return;const v=S.inv||{};
+  el.innerHTML=`<span class="mut">我的道具：</span>${SHOP.map(x=>`<button class="btn w s" data-use="${x.k}" ${(v[x.k]||0)<1||(x.k==='cat'&&S.catOn)?'disabled':''}>${x.n} ×${v[x.k]||0}</button>`).join('')}${S.catOn?'<span class="tag" style="background:#e0a91c">招财猫生效中</span>':''}<button class="btn w s" id="ishop">去商店</button>`;
+  el.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const k=b.dataset.use;if(!(S.inv[k]>0))return;S.inv[k]--;
+    if(k==='time'){t0+=30000;tickT();toast('延时卡：这一题多 30 秒')}
+    if(k==='hint'){$('#hint').innerHTML=`<div class="hint">提示卡：公式的结构是 <b>${esc(curStep().ans.replace(/\$?[A-Z]{1,2}\$?\d+/g,'□'))}</b>（□ 是要填的储存格）</div>`}
+    if(k==='cat'){S.catOn=true;toast('招财猫：下一次答对，基金再加倍')}
+    save();drawItems();const f=$('#fin');f&&f.focus()});
+  $('#ishop').onclick=()=>shop()}
+function tickT(){const el=$('#tm');if(!el||!curQ)return;const r=remain(),q=curQ;
+  if(r>0){el.classList.remove('late');el.querySelector('i').style.width=(r/q.lim*100)+'%';el.querySelector('span').textContent=`剩下 ${Math.ceil(r)} 秒 · 现在答对可得 RM ${earn(false)}`}
+  else{el.classList.add('late');el.querySelector('span').textContent=`超时营业中（+${Math.floor(-r)} 秒）· 别担心，答对仍可得基本基金 RM ${earn(false)}`}}
+function earn(){const r=remain(),q=curQ;let v=shown||r<=0?BASE:BASE+Math.round((q.multi?40:BONUS[q.diff])*r/q.lim);if(q.multi&&!shown)v+=q.type==='boss'?50:20;
+  if(S.stall>=X2)v*=2;if(S.catOn)v*=2;return v}
+function submit(){if(busy)return;const inp=$('#fin'),fb=$('#fb'),v=inp.value;if(!v.trim())return;const cq=curStep(),res=check(cq,v);att++;
+  if(!res.ok){S.stats.wrong=(S.stats.wrong||0)+1;allFirst=false;sfx('no');fb.className='fb no';fb.textContent=res.msg+(res.v!==undefined?`（你的公式算出来是：${fmtV(res.v)}）`:'');
+    const c=document.querySelector('.card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');if(att>=4)$('#ab').hidden=false;inp.focus();return}
+  if(curQ.multi&&stp<curQ.steps.length-1){busy=true;sfx('ok');curQ.sheet[cq.target]=res.v;const td0=document.querySelector(`.xl td[data-c="${cq.target}"]`);td0.textContent=fmtV(res.v);td0.classList.add('ok');
+    fb.className='fb ok';fb.textContent=`步骤 ${stp+1} 正确！继续下一步。`;setTimeout(()=>{stp++;att=0;busy=false;drawQ()},900);return}
+  busy=true;const m=earn(),late=remain()<=0;if(S.catOn)S.catOn=false;clearInterval(tmr);$('#tm span').textContent='完成！';sfx('ok');
+  const first=att===1&&allFirst,st=S.stats,ty=curQ.type;
+  S.money+=m;S.sm+=m;st.q++;if(shown)st.rev=(st.rev||0)+1;if(first)st.first++;
+  const cc=S.cs[catOf(S.stall)];cc.q++;cc.m+=m;if(shown)cc.rev++;if(first)cc.first++;if(late)cc.late++;
+  st.streak=first?(st.streak||0)+1:0;if(first&&(ty==='vlook'||ty==='vlook2'))st.vl=(st.vl||0)+1;if(first&&['if1','restock','mif','ifand','ifor'].includes(ty))st.ifc=(st.ifc||0)+1;if(curQ.multi&&!shown)st.big=(st.big||0)+1;
+  if(st.streak>=5)giveBadge('streak5');if(st.streak>=10)giveBadge('streak10');if(st.vl>=3)giveBadge('vlook');if(st.ifc>=8)giveBadge('ifpro');if(st.big>=3)giveBadge('bigboss');if(late)S.stats.late++;S.stats.time+=Math.round((Date.now()-t0)/1000);
+  const td=document.querySelector(`.xl td[data-c="${cq.target}"]`);td.textContent=fmtV(res.v);td.classList.add('ok');
+  fb.className='fb ok';fb.textContent=`答对了！筹得 RM ${m}${late?'（超时营业）':''}`;coin('+RM '+m);
+  S.qi++;save();hud();
+  setTimeout(()=>{if(S.qi<qs.length)showQ();else stallDone()},1300)}
+function stallDone(){sfx('lv');const st=STALLS[S.stall];let pr='';
+  if(S.stall>=X2){const R=priceResult(S.stall);S.money+=R.bonus;S.sm+=R.bonus;S.cs[2].m+=R.bonus;save();hud();
+    pr=`<h3 style="margin-top:14px">定价结果${eventOf(S.stall)?`（${esc(eventOf(S.stall).n)}）`:''}</h3><div class="sheet"><table class="xl"><tr><th>食物</th><th>售价</th><th>成本</th><th>卖出</th><th>利润</th></tr>${R.rows.map(x=>`<tr><td>${esc(x.n)}</td><td class="n">${x.p.toFixed(2)}</td><td class="n">${x.c.toFixed(2)}</td><td class="n">${x.q}</td><td class="n">${x.pf.toFixed(2)}</td></tr>`).join('')}</table></div>
+    <p>总利润 RM ${R.tot.toFixed(2)} → 定价奖金 <b>RM ${R.bonus}</b>（已加入基金）</p>`}
+  modal(`<h2 class="disp">${esc(st.n)}档口 完成！</h2><p>这个档口筹得</p><div class="big">RM ${S.sm}</div><p>目前总共：RM ${S.money}</p>${pr}
+  <div class="board" id="sboard"></div>
+  <div class="row"><button class="btn g" id="nx">${S.mode==='pk'?(S.stall+1>=S.end?'完成比赛，看结果':'前往下一个档口 →'):(S.stall%5===4?`完成${CATS[catOf(S.stall)].n}地图，领取证书`:'回到地图，解锁下一关 →')}</button></div>`,()=>{
+  $('#nx').onclick=()=>{closeM();const was=S.stall;S.stall++;S.qi=0;curQ=null;save();drawStalls();placeAvatar(true);hud();
+    if(S.mode==='pk'){if(S.stall>=S.end)return setTimeout(finish,800);$('#panel').innerHTML='<div class="card"><h2 class="disp">走向下一个档口…</h2></div>';return setTimeout(()=>startStall(),1700)}
+    if(was%5===4)return setTimeout(()=>catDone(catOf(was)),900);mapView(true)}});
+  setTimeout(()=>loadBoard(S.cls,$('#sboard')),1500)}
+/* ===== 爱心建校：新山宽柔中学校园 ===== */
+const LOTS=[{k:'main',n:'主楼',full:'主楼「新山宽柔中学」',stages:['新校门','校旗与校徽','外墙翻新'],cost:100},
+ {k:'room',n:'新课室大楼',full:'新课室大楼（为课室命名）',stages:['第 1 间课室','第 2 间课室','第 3 间课室'],cost:150},
+ {k:'lib',n:'图书馆',full:'图书馆',stages:['打地基','盖墙壁','圆顶完工'],cost:150},
+ {k:'gym',n:'体育馆',full:'体育馆',stages:['钢架','墙壁','屋顶完工'],cost:200},
+ {k:'court',n:'篮球场',full:'篮球场',stages:['画球场','篮球架','观众席和灯'],cost:120},
+ {k:'park',n:'停车场',full:'停车场',stages:['画停车格','遮阳棚','完工启用'],cost:80},
+ {k:'med',n:'教职员工医药基金',full:'宽柔中学教职员工医药基金',stages:['第一期','第二期','第三期'],cost:100}];
+const LOVE=[[3,'铜级','#c98b5b'],[6,'银级','#9aa5b1'],[10,'金级','#e0a91c'],[15,'钻石级','#4fb3ff']];
+const campus=()=>Object.assign({main:0,room:0,lib:0,gym:0,court:0,park:0,med:0,names:[]},(S&&S.campus)||{});
+const loveCount=()=>(S&&S.dcerts||[]).length;
+const loveTier=n=>{let t=null;LOVE.forEach(x=>{if(n>=x[0])t=x});return t};
+function fenceSVG(label){return`<g><rect x="20" y="-40" width="180" height="40" fill="#e8d3a8" opacity=".55"/>${[20,56,92,128,164,200].map(x=>`<rect x="${x-2}" y="-44" width="4" height="44" fill="#b5884f"/>`).join('')}<rect x="20" y="-34" width="180" height="4" fill="#b5884f"/><rect x="20" y="-16" width="180" height="4" fill="#b5884f"/>
+  <rect x="58" y="-92" width="104" height="44" rx="6" fill="#fff" stroke="#e0a91c" stroke-width="3"/><rect x="108" y="-48" width="4" height="10" fill="#7a4a2a"/><text x="110" y="-73" text-anchor="middle" font-size="13" fill="#7a4a2a">待建：${label}</text><text x="110" y="-56" text-anchor="middle" font-size="11" fill="#e0412f">等待爱心捐助</text></g>`}
+function winRow(x0,x1,y,h){let s='';for(let x=x0;x<=x1-24;x+=30)s+=`<rect x="${x}" y="${y}" width="22" height="${h}" rx="2" fill="#9fd3ef" stroke="#fff" stroke-width="2"/>`;return s}
+function lotSVG(k,st,names){names=names||[];
+  if(k==='main'){let s=`<rect x="10" y="-150" width="200" height="150" fill="${st>=3?'#fff4dc':'#f6e7c8'}" stroke="#d9c39a" stroke-width="2"/>${winRow(20,200,-138,22)}${winRow(20,200,-100,22)}${winRow(20,200,-62,22)}
+    <rect x="4" y="-156" width="212" height="10" fill="#c0533a"/>${st>=3?'<rect x="10" y="-112" width="200" height="5" fill="#1f3b73"/><rect x="10" y="-74" width="200" height="5" fill="#1f3b73"/>':''}
+    <rect x="20" y="-188" width="180" height="32" rx="6" fill="#1f3b73" stroke="#ffc83d" stroke-width="2"/><text x="110" y="-165" text-anchor="middle" font-size="21" fill="#ffc83d">新山宽柔中学</text>`;
+    if(st>=2)s+=`<rect x="0" y="-188" width="3" height="40" fill="#555"/><path d="M3,-188 h20 l-4,7 l4,7 h-20z" fill="#e0412f"/><rect x="217" y="-188" width="3" height="40" fill="#555"/><path d="M220,-188 h-20 l4,7 l-4,7 h20z" fill="#1f3b73"/><circle cx="110" cy="-125" r="13" fill="#fff" stroke="#e0412f" stroke-width="3"/><text x="110" y="-120" text-anchor="middle" font-size="11" fill="#e0412f">宽</text>`;
+    if(st>=1)s+=`<rect x="70" y="-46" width="10" height="46" fill="#8a2a1c"/><rect x="140" y="-46" width="10" height="46" fill="#8a2a1c"/><path d="M66,-46 Q110,-74 154,-46" stroke="#8a2a1c" stroke-width="8" fill="none"/><text x="110" y="-50" text-anchor="middle" font-size="12" fill="#8a2a1c">校门</text>`;
+    else s+=`<rect x="96" y="-36" width="28" height="36" fill="#a0703f"/>`;
+    if(st>=3)s+=`${[24,60,160,196].map(x=>`<circle cx="${x}" cy="-8" r="9" fill="#3fa34d"/><circle cx="${x}" cy="-12" r="3" fill="#ff8fc7"/>`).join('')}`;
+    return s}
+  if(k==='room'){if(!st)return fenceSVG('新课室');let s='';for(let i=0;i<st;i++){const y=-(i+1)*50;s+=`<rect x="25" y="${y}" width="170" height="50" fill="${['#ffe3d6','#e3f0ff','#e8f7e4'][i]}" stroke="#d9c39a" stroke-width="2"/>${winRow(32,140,y+10,18)}
+    <rect x="128" y="${y+8}" width="62" height="22" rx="4" fill="#fff" stroke="#e0412f" stroke-width="1.5"/><text x="159" y="${y+23}" text-anchor="middle" font-size="10" fill="#b8301f">${esc((names[i]||'爱心课室').slice(0,6))}</text>`}
+    return s+`<path d="M18,${-st*50} L110,${-st*50-26} L202,${-st*50}z" fill="#c0533a"/>`}
+  if(k==='lib'){if(!st)return fenceSVG('图书馆');let s=`<rect x="20" y="-8" width="180" height="8" fill="#9a9a9a"/>`;
+    if(st===1)return s+`${[30,80,140,190].map(x=>`<rect x="${x-2}" y="-110" width="4" height="102" fill="#c9931a"/>`).join('')}<rect x="28" y="-110" width="164" height="4" fill="#c9931a"/><rect x="28" y="-60" width="164" height="4" fill="#c9931a"/><text x="110" y="-120" text-anchor="middle" font-size="13" fill="#7a4a2a">图书馆 · 施工中</text>`;
+    s+=`<rect x="30" y="-110" width="160" height="102" fill="#f3efe6" stroke="#cfc6b0" stroke-width="2"/>${[44,76,108,140,172].map(x=>`<rect x="${x-4}" y="-100" width="8" height="92" fill="#e2d9c5"/>`).join('')}<rect x="92" y="-40" width="36" height="32" fill="#8a5a3b"/><text x="110" y="-86" text-anchor="middle" font-size="15" fill="#1f3b73">图书馆</text>`;
+    if(st>=3)s+=`<path d="M50,-110 A60,48 0 0 1 170,-110z" fill="#2f8fd8"/><rect x="107" y="-172" width="6" height="18" fill="#555"/><circle cx="110" cy="-174" r="5" fill="#ffc83d"/>`;
+    return s}
+  if(k==='gym'){if(!st)return fenceSVG('体育馆');let s='';
+    if(st>=2)s+=`<rect x="14" y="-80" width="192" height="80" fill="#eef2f5" stroke="#b8c3cc" stroke-width="2"/>${winRow(24,200,-70,16)}<rect x="90" y="-38" width="40" height="38" fill="#4f6b85"/>`;
+    if(st>=3)s+=`<path d="M8,-80 Q110,-200 212,-80z" fill="#e0412f"/><path d="M40,-100 Q110,-170 180,-100" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/><text x="110" y="-108" text-anchor="middle" font-size="17" fill="#fff">体育馆</text>`;
+    else s+=`${[0,1,2,3].map(i=>`<path d="M${14+i*6},-${st>=2?80:0} Q110,-${190-i*22} ${206-i*6},-${st>=2?80:0}" stroke="#7a7a7a" stroke-width="3" fill="none"/>`).join('')}${st===1?'<text x="110" y="-20" text-anchor="middle" font-size="13" fill="#7a4a2a">体育馆 · 钢架</text>':''}`;
+    return s}
+  if(k==='court'){if(!st)return fenceSVG('篮球场');let s='';
+    if(st>=3)s+=`<rect x="12" y="-70" width="196" height="16" fill="#9aa5b1"/><rect x="12" y="-54" width="196" height="16" fill="#b8c3cc"/>${[30,60,90,130,160,190].map((x,i)=>`<circle cx="${x}" cy="-${76+i%2*2}" r="6" fill="${CANOPY[i]}"/>`).join('')}
+      <rect x="6" y="-180" width="5" height="180" fill="#555"/><rect x="0" y="-188" width="17" height="10" fill="#ffd24d"/><rect x="209" y="-180" width="5" height="180" fill="#555"/><rect x="203" y="-188" width="17" height="10" fill="#ffd24d"/>`;
+    s+=`<path d="M14,0 L40,-38 L180,-38 L206,0z" fill="#e07a3c"/><path d="M24,-2 L44,-34 L176,-34 L196,-2z" fill="none" stroke="#fff" stroke-width="2"/><path d="M110,-34 V-2" stroke="#fff" stroke-width="2"/><ellipse cx="110" cy="-18" rx="14" ry="6" fill="none" stroke="#fff" stroke-width="2"/>`;
+    if(st>=2)s+=`<rect x="34" y="-110" width="4" height="78" fill="#555"/><rect x="26" y="-120" width="26" height="18" fill="#fff" stroke="#555" stroke-width="2"/><circle cx="46" cy="-100" r="5" fill="none" stroke="#e0412f" stroke-width="2"/><rect x="182" y="-110" width="4" height="78" fill="#555"/><rect x="168" y="-120" width="26" height="18" fill="#fff" stroke="#555" stroke-width="2"/><circle cx="174" cy="-100" r="5" fill="none" stroke="#e0412f" stroke-width="2"/>`;
+    return s}
+  if(k==='park'){if(!st)return fenceSVG('停车场');let s=`<rect x="10" y="-30" width="200" height="30" fill="#6b6b6b"/>${[40,80,120,160].map(x=>`<rect x="${x}" y="-28" width="3" height="26" fill="#fff"/>`).join('')}`;
+    if(st>=2)s+=`${[22,110,198].map(x=>`<rect x="${x-2}" y="-80" width="4" height="52" fill="#555"/>`).join('')}<path d="M10,-80 L210,-80 L200,-92 L20,-92z" fill="#2f8fd8"/>`;
+    if(st>=3)s+=`${[[48,'#e0412f'],[132,'#ffd24d'],[170,'#7bd389']].map(([x,c])=>`<rect x="${x}" y="-26" width="30" height="14" rx="4" fill="${c}"/><rect x="${x+5}" y="-34" width="20" height="9" rx="3" fill="${c}"/><circle cx="${x+7}" cy="-11" r="4" fill="#222"/><circle cx="${x+23}" cy="-11" r="4" fill="#222"/>`).join('')}<rect x="88" y="-130" width="4" height="50" fill="#555"/><rect x="76" y="-150" width="28" height="22" rx="4" fill="#2f8fd8"/><text x="90" y="-133" text-anchor="middle" font-size="15" fill="#fff">P</text>`;
+    else if(st===1)s+='<text x="110" y="-40" text-anchor="middle" font-size="13" fill="#7a4a2a">停车场 · 施工中</text>';
+    return s}
+  if(k==='med'){const f=st/3,hy=-150+(1-f)*92;let s=`<defs><clipPath id="hc${st}"><path d="M110,-58 C40,-100 52,-150 84,-150 C100,-150 108,-140 110,-132 C112,-140 120,-150 136,-150 C168,-150 180,-100 110,-58z"/></clipPath></defs>
+    <rect x="${st>=3?18:60}" y="${st>=3?-120:-40}" width="${st>=3?184:100}" height="${st>=3?120:40}" fill="${st>=3?'#fff':'none'}" stroke="${st>=3?'#d9c39a':'none'}" stroke-width="2"/>
+    ${st>=3?`${winRow(28,96,-108,20)}<rect x="146" y="-112" width="44" height="44" rx="6" fill="#fff" stroke="#e0412f" stroke-width="2"/><rect x="163" y="-106" width="10" height="32" fill="#e0412f"/><rect x="152" y="-95" width="32" height="10" fill="#e0412f"/><rect x="92" y="-36" width="36" height="36" fill="#8a5a3b"/><text x="110" y="-48" text-anchor="middle" font-size="12" fill="#b8301f">保健室</text>`:''}
+    <rect x="${st>=3?150:106}" y="-58" width="8" height="${st>=3?0:58}" fill="#8a5a3b"/>
+    <path d="M110,-58 C40,-100 52,-150 84,-150 C100,-150 108,-140 110,-132 C112,-140 120,-150 136,-150 C168,-150 180,-100 110,-58z" fill="#fff" stroke="#e0412f" stroke-width="4"/>
+    <rect x="40" y="${hy}" width="140" height="100" fill="#ff5c8a" clip-path="url(#hc${st})"/>
+    <text x="110" y="-104" text-anchor="middle" font-size="18" fill="${f>.5?'#fff':'#e0412f'}">${st}/3</text>
+    <rect x="14" y="-190" width="192" height="30" rx="8" fill="#e0412f"/><text x="110" y="-170" text-anchor="middle" font-size="13" fill="#fff">教职员工医药基金</text>`;
+    if(st>=3)s+=`<text x="110" y="-196" text-anchor="middle" font-size="12" fill="#b8301f">目标达成！谢谢你</text>`;
+    return s}
+  return''}
+/* 上方动画背景：校园 */
+function drawCampusBg(){const g=$('#campusbg');if(!g)return;const c=campus(),seg=(W-560)/LOTS.length;
+  g.innerHTML=LOTS.map((L,i)=>`<g transform="translate(${Math.round(560+i*seg+seg/2-110)},192)">${lotSVG(L.k,L.k==='main'?Math.max(c.main,0):c[L.k],c.names)}</g>`).join('')}
+/* 爱心建校页面 */
+function campusView(hl){if(!S||S.mode!=='solo'){modal('<h2 class="disp">爱心建校</h2><p>请先用单人闯关登入，赚到爱心基金后就可以捐助学校建设。</p><div class="row"><button class="btn w" id="cx">关闭</button></div>',()=>{$('#cx').onclick=closeM});return}
+  clearInterval(tmr);curQ=null;hud();const c=campus(),n=loveCount(),t=loveTier(n),nx=LOVE.find(x=>n<x[0]);
+  $('#panel').innerHTML=`<div class="card"><div class="row" style="margin-top:0;align-items:center"><h1 class="disp" style="margin:0">爱心建校 · 新山宽柔中学</h1><span class="sp"></span><button class="btn w" id="cmap">回到地图</button></div>
+  <p class="mut">用你筹得的爱心基金捐助学校建设，也可以支持「宽柔中学教职员工医药基金」。捐满一个阶段，建筑就会盖到下一个阶段，并送一张爱心奖状；也可以小额捐助（不送奖状）。</p>
+  <div class="row" style="margin-top:6px"><span class="chip money">可用基金 RM ${S.money}</span><span class="chip">已捐助 RM ${S.donated||0}</span><span class="chip">爱心奖状 <b>${n}</b> 张</span>${t?`<span class="chip lovebadge" style="--lc:${t[2]}">爱心${t[1]}徽章</span>`:''}<span class="mut">${nx?`再 ${nx[0]-n} 张升级「爱心${nx[1]}徽章」`:'已达最高等级！'}</span></div>
+  <div class="campus"><svg viewBox="0 0 960 560" role="img" aria-label="校园建设图"><rect width="960" height="560" fill="#bfe7ff"/><rect y="250" width="960" height="30" fill="#8fd18a"/><rect y="530" width="960" height="30" fill="#8fd18a"/>
+  ${LOTS.map((L,i)=>{const x=i<4?i*240+10:(i-4)*240+130,y=i<4?260:540;return`<g class="${hl===L.k?'newb':''}" transform="translate(${x},${y})">${lotSVG(L.k,c[L.k],c.names)}<text x="110" y="16" text-anchor="middle" font-size="13" fill="#2b1d14">${L.n} ${c[L.k]}/3</text></g>`}).join('')}</svg></div>
+  <h3 style="margin-top:16px">捐助金额表</h3>
+  <div class="sheet"><table class="xl dtab"><tr><th>项目</th><th>每个阶段</th><th>阶段</th><th>全部完成需要</th><th>你已捐助</th><th>进度</th></tr>
+  ${LOTS.map(L=>{const st=c[L.k],pd=(c.paid||{})[L.k]||0;return`<tr><td>${L.full}</td><td class="n">RM ${L.cost}</td><td class="n">3</td><td class="n">RM ${L.cost*3}</td><td class="n">RM ${(c.tot||{})[L.k]||0}</td><td>${st>=3?'已完工':`第 ${st+1} 阶段：${L.stages[st]}（已筹 RM ${pd} / RM ${L.cost}）`}</td></tr>`}).join('')}
+  <tr><td><b>合计</b></td><td></td><td class="n">${LOTS.length*3}</td><td class="n"><b>RM ${LOTS.reduce((n,L)=>n+L.cost*3,0)}</b></td><td class="n"><b>RM ${S.donated||0}</b></td><td></td></tr></table></div>
+  <p class="tip">两种捐法：<b>捐满一个阶段</b>（一次捐出该阶段的全部金额）会马上盖好并送一张爱心奖状；<b>小额捐助</b>金额随意（最少 RM1），会累积到这个阶段，累积够了一样会盖好，但小额捐助不送爱心奖状。</p>
+  <div class="lots">${LOTS.map(L=>{const st=c[L.k],done=st>=3,pd=(c.paid||{})[L.k]||0,rem=L.cost-pd;return`<div class="lot"><b>${L.full}</b>
+    <span class="mut">每个阶段 RM ${L.cost} · 共 3 个阶段</span><div class="lbar"><i style="width:${(st*L.cost+(done?0:pd))/(3*L.cost)*100}%"></i></div>
+    <span class="mut">${done?'已完工！谢谢你的爱心':`下一步：${L.stages[st]}（已筹 RM ${pd} / RM ${L.cost}，还差 RM ${rem}）`}</span>
+    ${!done&&L.k==='room'?`<input class="inp sm" id="rn" maxlength="6" placeholder="课室名字（最多 6 字）">`:''}
+    ${done?'':`${pd===0?`<button class="btn g s" data-don="${L.k}" ${S.money<L.cost?'disabled':''}>捐满一个阶段 RM ${L.cost}（送爱心奖状）</button>`:''}
+    <div class="small"><span>RM</span><input class="inp sm" type="number" inputmode="numeric" min="1" max="${rem}" step="1" id="amt_${L.k}" placeholder="金额" title="RM1 到 RM${rem}"><button class="btn w s" data-small="${L.k}" ${S.money<1?'disabled':''}>小额捐助（无奖状）</button></div>`}</div>`}).join('')}</div>
+  ${n?`<h3 style="margin-top:18px">我的爱心奖状</h3><div class="row" style="margin-top:4px">${S.dcerts.map((d,k)=>`<button class="btn w s" data-lc="${k}">${k+1}. ${esc(LOTS.find(L=>L.k===d.k).n)} · ${esc(d.stage)}</button>`).join('')}</div>`:''}</div>`;
+  $('#cmap').onclick=()=>mapView();
+  document.querySelectorAll('[data-don]').forEach(b=>b.onclick=()=>donate(b.dataset.don,null,true));
+  document.querySelectorAll('[data-small]').forEach(b=>b.onclick=()=>{const k=b.dataset.small,v=Math.floor(Number($('#amt_'+k).value));donate(k,v,false)});
+  document.querySelectorAll('[data-lc]').forEach(b=>b.onclick=()=>loveCert(S.dcerts[+b.dataset.lc],false))}
+function donate(k,amt,full){const L=LOTS.find(x=>x.k===k),c=S.campus;c.paid=c.paid||{};c.tot=c.tot||{};if(c[k]>=3)return;
+  const pd=c.paid[k]||0,rem=L.cost-pd;if(full){if(pd>0)return;amt=L.cost}
+  if(!(amt>=1)){toast('请输入捐助金额（最少 RM1）');return}
+  if(amt>rem){toast(`这个阶段只差 RM ${rem}，请输入 RM1 到 RM${rem}`);return}
+  if(amt>S.money){toast(`基金不够：你现在有 RM ${S.money}`);return}
+  const fin=amt===rem;let nm='';
+  if(k==='room'&&fin){nm=($('#rn')&&$('#rn').value.trim())||'';if(!nm){toast('这次会盖好一间课室，请先帮课室取一个名字');$('#rn')&&$('#rn').focus();return}}
+  const before=loveTier(loveCount());S.money-=amt;S.donated=(S.donated||0)+amt;c.tot[k]=(c.tot[k]||0)+amt;
+  let d=null;
+  if(fin){const stage=L.stages[c[k]];if(k==='room')c.names[c[k]]=nm;c[k]++;c.paid[k]=0;
+    if(full){d={k,stage:k==='room'?`${stage}「${nm}」`:stage,cost:L.cost,at:Date.now()};S.dcerts.push(d)}}
+  else c.paid[k]=pd+amt;
+  save();hud();drawCampusBg();sfx(fin?'lv':'ok');campusView(fin?k:null);
+  if(d){const after=loveTier(loveCount());setTimeout(()=>{loveCert(d,true);if(after&&after!==before)setTimeout(()=>toast(`获得爱心${after[1]}徽章！`),600)},700)}
+  else toast(fin?`谢谢你的爱心！${L.n}盖到下一个阶段了（小额捐助没有爱心奖状）`:`谢谢你的爱心！小额捐助 RM ${amt}（这个阶段已筹 RM ${pd+amt} / RM ${L.cost}）`)}
+function loveCert(d,fresh){const L=LOTS.find(x=>x.k===d.k),dt=new Date(d.at);
+  cert({name:S.name,cls:S.cls,money:d.cost,big:'爱心奖状',title:`爱心捐助 · ${L.n}`,l1:'热心捐助母校，支持「新山宽柔中学」校园建设，',line:`捐助项目：${L.n} · ${d.stage}`,mlabel:'捐出爱心基金  ',
+    seal:['爱心','捐助'],date:dt,file:`爱心奖状_${L.n}_${S.cls}_${S.name}_${S.dcerts.indexOf(d)+1}.png`,fresh},()=>{closeM()})}
+
+/* ===== 地图：初级 / 中级 / 高级，每张 5 关 ===== */
+function mapView(unlocked){clearInterval(tmr);curQ=null;hud();drawStalls();placeAvatar(false);
+  const all=S.stall>=NL,sc=scoreOf();
+  $('#panel').innerHTML=`<div class="card"><div class="row" style="margin-top:0;align-items:center"><h1 class="disp" style="margin:0">Excel 达人闯关地图</h1><span class="chip xlrank">目前称号：${rankOf()}</span><span class="sp"></span>${all?`<span class="chip money">总分 ${sc.score} / 100</span>`:''}</div>
+  <p class="mut">完成一关的全部题目，就能解锁下一个地图区域。每完成一张地图，就升一级 Excel 称号，并领取证书：Excel 新手 → Excel 好手 → Excel 达人。</p>
+  <div class="maps">${CATS.map((C,c)=>{const a=c*5,b=a+5,done=S.stall>=b,open=S.stall>=a,cs=catScore(c);
+    return`<section class="mapc ${open?'':'lock'}" style="--mc:${C.col}"><header><b>${C.n}</b><span>${C.map} · 完成得「${C.r}」</span><em>${done?`已完成 · ${cs.score} 分`:open?'进行中':'未解锁'}</em></header>
+    <p class="mut mfn">${C.fn}</p><svg class="mpath" viewBox="0 0 300 330" aria-hidden="true"><path d="M60,40 C220,40 240,105 150,105 C60,105 60,170 150,170 C240,170 240,235 150,235 C60,235 60,300 240,300" fill="none" stroke="#d9b574" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 16"/></svg>
+    <ol class="nodes">${[0,1,2,3,4].map(k=>{const i=a+k,st=i<S.stall?'done':i===S.stall?'cur':'locked';return`<li class="nd n${k} ${st}"><button ${st==='cur'?'':'disabled'} data-go="${i}" aria-label="第 ${i+1} 关 ${STALLS[i].n}"><span class="em">${st==='locked'?'🔒':STALLS[i].e}</span></button><small>第 ${i+1} 关<br>${STALLS[i].n}</small></li>`}).join('')}</ol>
+    <div class="row" style="justify-content:center;margin-top:6px">${done?`<button class="btn g s" data-cert="${c}">下载${C.n}证书</button>`:open&&S.stall<b?`<button class="btn g" data-go="${S.stall}">${S.qi>0?'继续':'进入'}第 ${S.stall+1} 关</button>`:`<span class="mut">完成${CATS[c-1]?CATS[c-1].n:''}地图后解锁</span>`}</div></section>`}).join('')}</div>
+  <div class="row" style="justify-content:center"><button class="btn" id="goCampus" style="background:#7d5ba6;box-shadow:0 4px 0 #553d75">爱心建校：用基金捐助学校（可用 RM ${S.money}）</button></div>
+  ${all?'<p class="hint" style="font-family:inherit;text-align:center">恭喜！三张地图全部完成，你正式成为「Excel 达人」！</p>':''}</div>`;
+  $('#goCampus').onclick=()=>campusView();
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(+b.dataset.go!==S.stall)return;startStall(S.qi>0)});
+  document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>catCert(+b.dataset.cert));
+  if(unlocked&&S.stall<NL)toast(`解锁第 ${S.stall+1} 关：${STALLS[S.stall].n}！`)}
+function catCert(c,fresh){const cs=catScore(c),C=CATS[c];
+  cert({name:S.name,cls:S.cls,money:cs.money,acc:cs.acc,score:cs.score,badges:badgeNames(),big:'证  书',title:`${C.r}证书 · ${C.n}`,
+    line:`完成「${C.n} · ${C.map}」5 个档口的 Excel 挑战（${C.fn}）`,file:`${C.n}证书_${S.cls}_${S.name}.png`,fresh},()=>{closeM();mapView()})}
+function catDone(c){if(S.stall>=NL){if(!S.stats.late)giveBadge('noLate');if(!S.stats.rev)giveBadge('indep');giveBadge('xlmaster')}save();toast(`升级！你现在是「${CATS[c].r}」`);catCert(c,true)}
+/* ===== 上方按钮：游戏玩法 / 班级排行榜 / 角色装扮 ===== */
+let TALK=false;
+function stopTalk(){TALK=false;try{speechSynthesis.cancel()}catch(e){}}
+function rulesModal(){let ti=0;stopTalk();
+  modal(`<h2 class="disp">游戏玩法</h2><div class="masc">${BUN}<div class="bub"><span class="mut" id="tipN"></span><p id="tipT"></p></div></div>
+  <div class="row" style="margin-top:12px"><button class="btn w s" id="tpv">上一句</button><button class="btn g s" id="tsp">听包包说</button><button class="btn w s" id="tnx">下一句</button><span class="dots" id="tdots"></span></div>
+  <div class="row"><button class="btn w" id="rcl">关闭</button></div>`,()=>{
+  const show=()=>{$('#tipT').textContent=TIPS[ti];$('#tipN').textContent=`包包老板说（${ti+1}/${TIPS.length}）`;$('#tdots').innerHTML=TIPS.map((_,k)=>`<i class="${k===ti?'on':''}"></i>`).join('')};show();
+  const speak=()=>{if(!TALK)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(TIPS[ti].replace('RM50','五十令吉'));u.lang='zh-CN';u.rate=1.05;u.pitch=1.3;
+    const v=speechSynthesis.getVoices().find(x=>/^zh/i.test(x.lang));if(v)u.voice=v;u.onend=()=>{if(TALK&&ti<TIPS.length-1&&$('#tipT')){ti++;show();speak()}else{TALK=false;$('#tsp')&&($('#tsp').textContent='听包包说')}};speechSynthesis.speak(u)}catch(e){}};
+  $('#tpv').onclick=()=>{ti=(ti+TIPS.length-1)%TIPS.length;show();speak()};$('#tnx').onclick=()=>{ti=(ti+1)%TIPS.length;show();speak()};
+  if(!('speechSynthesis' in window))$('#tsp').hidden=true;
+  $('#tsp').onclick=()=>{TALK=!TALK;$('#tsp').textContent=TALK?'停止':'听包包说';if(TALK)speak();else stopTalk()};
+  $('#rcl').onclick=closeM})}
+function boardModal(){let cls=(S&&S.cls)||LG.cls||'';
+  modal(`<h2 class="disp">班级排行榜</h2><p class="mut">选择班级，看同班前 10 名。</p>${CLASSES.map(g=>`<div class="clsgrp">${g.map(c=>`<button class="cls ${cls===c?'on':''}" data-bc="${c}">${c}</button>`).join('')}</div>`).join('')}
+  <div class="board" id="mboard"></div><div class="row"><button class="btn w" id="bcl">关闭</button></div>`,()=>{
+  document.querySelectorAll('[data-bc]').forEach(b=>b.onclick=()=>{cls=b.dataset.bc;document.querySelectorAll('[data-bc]').forEach(x=>x.classList.toggle('on',x===b));loadBoard(cls,$('#mboard'))});
+  if(cls)loadBoard(cls,$('#mboard'));$('#bcl').onclick=closeM})}
+function dressModal(){modal(`<h2 class="disp">角色装扮</h2>${dressHTML()}<div class="row"><button class="btn g" id="dok">完成</button></div>`,()=>{bindDress($('#mbox'));$('#dok').onclick=closeM})}
+/* 班级排行榜（同班前 10 名） */
+function loadBoard(cls,el){if(!el)return;if(!(window.google&&google.script&&google.script.run)){el.innerHTML='<p class="mut">排行榜只在学校的 Google 网页版显示。</p>';return}
+  el.innerHTML=`<h3>${esc(cls)} 排行榜（前 10 名）</h3><p class="mut">载入中…</p>`;
+  google.script.run.withSuccessHandler(list=>{if(!el.isConnected)return;list=Array.isArray(list)?list:[];
+    el.innerHTML=`<h3>${esc(cls)} 排行榜（前 10 名）</h3>`+(list.length?`<ol class="rank">${list.map((x,k)=>`<li class="${x.me?'me':''}"><span class="no">${k+1}</span><span class="nm"></span><b>${+x.score||0} 分</b><span class="mut">RM ${+x.money||0}${x.done?' · 已完成':''}</span></li>`).join('')}</ol>`:'<p class="mut">这班还没有人玩，快当第一名！</p>');
+    el.querySelectorAll('.rank .nm').forEach((n,k)=>n.textContent=String(list[k].name||''))}).withFailureHandler(()=>{if(el.isConnected)el.innerHTML='<p class="mut">排行榜暂时无法显示。</p>'}).leaderboard(cls)}
+
+/* ===== 第15关起：装饰/价格/音乐 ===== */
+function prep(before){const i=S.stall,cu=S.custom[i]=S.custom[i]||{col:CANOPY[i%CANOPY.length],sign:STALLS[i].n,deco:[],prices:{}},menu=STALLS[i].menu;
+  const first=before&&!S.unlockSeen;
+  const ev=eventOf(i),est=()=>{const R=priceResult(i);R.rows.forEach(x=>{const e=document.getElementById('e_'+x.n);if(e)e.textContent=`预计卖出 ${x.q} 份 · 利润 RM ${x.pf.toFixed(2)}`});const t=$('#etot');if(t)t.textContent=`预计总利润 RM ${R.tot.toFixed(2)} → 定价奖金 RM ${R.bonus}`};
+  modal(`${first?'<h2 class="disp">高级地图解锁！</h2><p>从现在开始：答对筹得的基金<b>双倍计算</b>；每个档口最后有<b>大订单挑战</b>；每天会有<b>突发事件</b>；你可以用基金在<b>道具商店</b>买道具；自己定的<b>价格会影响卖出多少份</b>，收档时按利润发定价奖金。</p>':`<h2 class="disp">${before?'开张前准备':'档口设定'}</h2>`}
+  ${before&&ev?`<p class="evt"><b>今日事件：${esc(ev.n)}</b>　${esc(ev.msg)}</p>`:''}
+  <h3>装饰档口</h3><div class="row" style="margin-top:0">${CANOPY.map(c=>`<button class="sw ${cu.col===c?'on':''}" data-col="${c}" style="background:${c}" aria-label="颜色"></button>`).join('')}</div>
+  <label class="f" for="sg">招牌名字</label><input class="inp" id="sg" maxlength="6" value="${esc(cu.sign)}">
+  <div class="row">${DECOS.map(([k,n])=>`<button class="cls ${cu.deco.includes(k)?'on':''}" data-d="${k}">${n}</button>`).join('')}</div>
+  ${before?`<h3 style="margin-top:18px">调整食物价格</h3><div class="plist">${menu.map(x=>{const p=cu.prices[x.n]!=null?cu.prices[x.n]:x.p;return`<div class="prow"><span>${esc(x.n)} <span class="mut">成本 RM ${x.c}</span></span><button class="btn w s" data-pm="-" data-n="${esc(x.n)}">−</button><b id="p_${esc(x.n)}">RM ${p.toFixed(2)}</b><button class="btn w s" data-pm="+" data-n="${esc(x.n)}">+</button><span class="mut est" id="e_${esc(x.n)}"></span></div>`}).join('')}</div><p class="tip">价格订太高，客人会变少；订太便宜，利润会变薄。试试看怎样定价利润最高！</p><p id="etot" style="font-weight:700"></p>`:'<p class="mut">价格要在每个档口开张前调整。</p>'}
+  <h3 style="margin-top:18px">换歌曲</h3><div class="songs">${SONGS.map((s,k)=>`<button class="song ${AU.song===k?'on':''}" data-s="${k}"><span>${s.n}</span><span class="mut">${AU.song===k?'播放中':'点我播放'}</span></button>`).join('')}</div>
+  <div class="row"><button class="btn g" id="ok">${before?'开张营业！':'完成'}</button></div>`,()=>{
+    const redraw=()=>drawStalls();
+    document.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{cu.col=b.dataset.col;document.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x===b));redraw()});
+    $('#sg').oninput=e=>{cu.sign=e.target.value.trim()||STALLS[i].n;redraw()};
+    document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;cu.deco=cu.deco.includes(k)?cu.deco.filter(x=>x!==k):[...cu.deco,k];b.classList.toggle('on');redraw()});
+    document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{const x=menu.find(m=>m.n===b.dataset.n);let p=cu.prices[x.n]!=null?cu.prices[x.n]:x.p;
+      p=Math.round((p+(b.dataset.pm==='+'?.5:-.5))*100)/100;p=Math.max(Math.ceil((x.c+.5)*2)/2,Math.min(30,p));cu.prices[x.n]=p;document.getElementById('p_'+x.n).textContent='RM '+p.toFixed(2);est()});est();
+    document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{auInit();AU.song=+b.dataset.s;AU.step=0;music(true);prep(before)});
+    $('#ok').onclick=()=>{S.unlockSeen=true;closeM();save();drawStalls();if(before){qs=genStall(S.stall);showQ()}}});if(!before&&curQ)setTimeout(()=>{},0)}
+
+/* ===== 结束 ===== */
+function finish(){clearInterval(tmr);curQ=null;S.stall=S.end;hud();drawStalls();
+  if(S.mode==='solo')return mapView();sync();pushFund();endPK()}
+function endPK(){if(!S||S.mode!=='pk'||S.stall<S.end||S.res)return;const p=oppPeer(),pr=p?p.presence:(OPP&&OPP.last)||{};const me={name:S.name,cls:S.cls,money:S.money,acc:S.stats.q?Math.round(S.stats.first/S.stats.q*100):0,score:scoreOf().score,badges:badgeNames()};
+  if(p&&pr.done){S.res=1;return result(me,{name:pr.n,cls:pr.c,money:+pr.m||0})}
+  $('#panel').innerHTML=`<div class="card"><h2 class="disp">你完成了${CATS[catOf(S.start)].n}的 5 关！</h2><p>你筹得 <b>RM ${S.money}</b>。等待对手 ${esc(pr.n||'')} 完成…（对手目前第 ${Math.min((+pr.lv||0)+1,NL)} 关，RM ${+pr.m||0}）</p>${p?'':'<p class="err">对手好像离线了。</p><div class="row"><button class="btn g" id="force">用目前成绩判定</button></div>'}</div>`;
+  if($('#force'))$('#force').onclick=()=>{S.res=1;result(me,{name:pr.n||'对手',cls:pr.c||'',money:+pr.m||0})}}
+function result(a,b){sfx('lv');const tie=a.money===b.money,aw=a.money>b.money;
+  const A={...a},B={...b};if(!tie){(aw?A:B).money+=50}
+  if(aw&&!tie){S.money+=50;giveBadge('pkwin');A.badges=badgeNames();pushFund()}
+  const box=(x,w)=>`<div class="${w?'win':''}"><div class="disp" style="font-size:22px">${esc(x.name)}</div><div class="mut">${esc(x.cls||'')}</div><div class="big" style="font-size:32px">RM ${x.money}</div>${w?'<b style="color:#c9931a">赢家 +RM50</b>':tie?'<b>平手</b>':'<span class="mut">继续加油</span>'}</div>`;
+  const C=CATS[catOf(S.start)],mine=()=>cert({...A,big:'证  书',file:`PK证书_${C.n}_${A.cls}_${A.name}.png`,title:(tie?'并列冠军':aw?'PK 冠军':'PK 参赛')+` · ${C.n}证书`,line:`在双人 PK 中完成「${C.n} · ${C.map}」5 个档口的 Excel 挑战`+(aw&&!tie?'，并获胜加送 RM50':'')});
+  confetti();
+  modal(`<h2 class="disp" style="text-align:center">${tie?'两人平手！':`${esc(aw?a.name:b.name)} 获胜！`}</h2><div class="vs">${box(A,!tie&&aw)}<div class="disp" style="font-size:30px">VS</div>${box(B,!tie&&!aw)}</div>
+  <div class="row" style="justify-content:center"><button class="btn g" id="c1">领取我的奖状</button></div>`,()=>{$('#c1').onclick=mine});
+  $('#panel').innerHTML=`<div class="card"><h2 class="disp">义卖结束</h2><p>${esc(A.name)} RM ${A.money} · ${esc(B.name)} RM ${B.money}</p><div class="row"><button class="btn g" id="cc">我的奖状</button><button class="btn w" id="again">回到首页</button></div></div>`;
+  $('#cc').onclick=mine;$('#again').onclick=goHome}
+function goHome(){closeM();if(NR){NR.leave().catch(()=>{});NR=null}login()}
+/* 奖状画成图片 */
+function certCanvas(x){const c=document.createElement('canvas');c.width=1600;c.height=1130;const g=c.getContext('2d'),F='"ZCOOL KuaiLe","Noto Sans SC",sans-serif',B='"Noto Sans SC","Microsoft YaHei",sans-serif';
+  g.fillStyle='#e0412f';g.fillRect(0,0,1600,1130);g.fillStyle='#fffdf5';g.fillRect(34,34,1532,1062);
+  g.strokeStyle='#ffc83d';g.lineWidth=10;g.strokeRect(60,60,1480,1010);g.lineWidth=2;g.strokeRect(78,78,1444,974);
+  [[110,110],[1490,110],[110,1020],[1490,1020]].forEach(([px,py])=>{g.fillStyle='#e0412f';g.beginPath();g.arc(px,py,16,0,7);g.fill();g.fillStyle='#ffc83d';g.beginPath();g.arc(px,py,7,0,7);g.fill()});
+  for(let k=0;k<26;k++){g.fillStyle=CANOPY[k%8];const px=180+k*48;g.beginPath();g.moveTo(px-16,96);g.lineTo(px+16,96);g.lineTo(px,124);g.fill()}
+  g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#e0412f';g.font=`150px ${F}`;g.fillText(x.big||'奖  状',800,275);
+  g.font=`bold 38px ${B}`;const tw=g.measureText(x.title).width+80;g.fillStyle='#ffc83d';g.beginPath();g.roundRect?g.roundRect(800-tw/2,305,tw,64,32):g.rect(800-tw/2,305,tw,64);g.fill();g.fillStyle='#2b1d14';g.fillText(x.title,800,350);
+  const mix=(segs,y)=>{let w=0;segs.forEach(s=>{g.font=s.f;s.w=g.measureText(s.t).width;w+=s.w});let px=800-w/2;g.textAlign='left';segs.forEach(s=>{g.font=s.f;g.fillStyle=s.c||'#2b1d14';g.fillText(s.t,px,y);px+=s.w});g.textAlign='center'};
+  mix([{t:'兹证明  ',f:`36px ${B}`},{t:x.cls+'  ',f:`bold 36px ${B}`},{t:x.name,f:`66px ${F}`,c:'#b8301f'},{t:'  同学',f:`36px ${B}`}],480);
+  g.fillStyle='#b8301f';g.fillRect(800-180,494,360,3);
+  g.fillStyle='#2b1d14';g.font=`34px ${B}`;g.fillText(x.l1||'于「新山宽中大手牵小手爱心义卖会」中，运用 Excel 公式与函数',800,580,1360);
+  g.fillText(x.line+'，',800,640,1360);
+  mix([{t:x.mlabel||'共筹得爱心基金  ',f:`36px ${B}`},{t:'RM '+x.money,f:`bold 64px ${B}`,c:'#e0412f'}],735);
+  if(x.acc!=null){g.fillStyle='#7a6553';g.font=`28px ${B}`;g.fillText(`（${x.score!=null?`得分 ${x.score} / 100 · `:''}一次答对率 ${x.acc}%）`,800,790)}
+  if(x.badges&&x.badges.length){g.fillStyle='#b8301f';g.font=`bold 26px ${B}`;g.fillText('获得徽章：'+x.badges.join('、'),800,830,1300)}
+  g.fillStyle='#2b1d14';g.font=`36px ${B}`;g.fillText('特颁此状，以资鼓励。',800,885);
+  const d=x.date||new Date();g.font=`28px ${B}`;g.fillStyle='#7a6553';g.textAlign='left';g.fillText('新山宽柔中学  电脑科',160,1000);g.fillText(`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`,820,1000);
+  g.save();g.translate(1350,900);g.rotate(-.24);g.strokeStyle='#e0412f';g.lineWidth=6;g.globalAlpha=.85;g.beginPath();g.arc(0,0,96,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(0,0,84,0,7);g.stroke();
+  g.fillStyle='#e0412f';g.textAlign='center';g.font=`34px ${F}`;g.fillText((x.seal||[])[0]||'新山宽中',0,-6);g.fillText((x.seal||[])[1]||'爱心义卖',0,36);g.restore();
+  return c}
+function toBlob(url){const[h,b]=url.split(','),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:h.slice(5).split(';')[0]})}
+function dlFile(name,blob,msgEl){const say=t=>{if(msgEl)msgEl.textContent=t};
+  if(DL){DL.save({filename:name,data:blob}).then(()=>say('已下载：'+name)).catch(e=>say(e&&e.code==='declined'?'已取消下载。':'这里无法下载，请换用电脑的浏览器打开。'));return}
+  try{const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say('已下载：'+name)}catch(e){say('下载失败，请再试一次。')}}
+function cert(x,back){if(x.fresh!==false)confetti();const cv=certCanvas(x),url=cv.toDataURL('image/png'),kind=x.big==='爱心奖状'?'爱心奖状':x.big?'证书':'奖状';
+  modal(`<h2 class="disp" style="text-align:center">恭喜！这是你的${kind}</h2><img class="certimg" alt="${kind}" src="${url}">
+  <div class="row" style="justify-content:center"><button class="btn g" id="dl" style="font-size:19px">下载${kind}</button><button class="btn w" id="home">${back?(kind==='爱心奖状'?'关闭':'回到地图'):'回到首页'}</button></div><p class="mut" id="dlm" style="text-align:center">如果没有开始下载，可以在${kind}图片上按右键，选「图片另存为」。</p>`,()=>{
+  $('#dl').onclick=()=>dlFile(x.file||`奖状_${x.cls}_${x.name}.png`,toBlob(url),$('#dlm'));$('#home').onclick=back||goHome})}
+
+/* ===== 爱心基金纪录（后台） ===== */
+let fw=false,fp=false;
+async function pushFund(){if(!DB||!UID||!S)return;if(fw){fp=true;return}fw=true;
+  const key=(S.email||S.cls+'|'+S.name).replace(/[.@]/g,'_'),rec={name:S.name,cls:S.cls,email:S.email||'',sid:sidOf(S.email),money:S.money+(S.donated||0),donated:S.donated||0,lc:(S.dcerts||[]).length,lv:Math.min(S.stall+1,NL),done:S.stall>=S.end,mode:S.mode==='pk'?'双人PK·'+CATS[catOf(S.start)].n:'单人',at:Date.now(),...scoreOf(),badges:badgeNames().join('、')};
+  try{const ref=DB.doc('funds/'+UID),sn=await ref.get();if(sn.exists)await ref.update({players:{[key]:rec}});else await ref.set({players:{[key]:rec}})}catch(e){}
+  fw=false;if(fp){fp=false;pushFund()}}
+/* 管理员登入：网址后面加 #teacher 才会出现 */
+const ADMIN_EMAIL='leepeiting@foonyew.edu.my',SCHOOL=/^(jb\d{1,12}|leepeiting)@foonyew\.edu\.my$/;
+async function acctEmail(){await READY;if(!USER)return null;try{const e=await USER.email();return e?e.trim().toLowerCase():null}catch(e){return null}}
+const sidOf=e=>{const m=String(e||'').match(/^jb(\d+)@/i);return m?m[1]:''};let ADMIN_OK=false,READY=Promise.resolve();
+async function isAdmin(){await READY;if(!USER)return false;let em=null,own=false;try{em=await USER.email()}catch(e){}try{own=await USER.isOwner()}catch(e){}
+  if(em)return em.trim().toLowerCase()===ADMIN_EMAIL;return own}
+function teacherLogin(){S=null;hud();clearInterval(tmr);ADMIN_OK=false;if(unA){unA();unA=null}
+  const gas=!!(window.google&&google.script&&google.script.run);
+  $('#panel').innerHTML=`<div class="card" style="max-width:600px;margin:0 auto"><h1 class="disp">管理员登入</h1>
+  <p>后台只限管理员的 <b>Google 账号</b>登入。账号和密码由 Google 验证，本网站不会看到或储存你的密码。</p>
+  <div class="gacct" id="gacct"><span class="gdot"></span><span id="gwho">正在检查目前登入的 Google 账号…</span></div>
+  <div class="err" id="aer"></div><div class="row" id="arow"></div>
+  <p class="tip">如果浏览器同时登入了好几个 Google 账号，建议用无痕视窗（Ctrl + Shift + N）打开后台网址，只登入管理员账号。</p></div>`;
+  const row=$('#arow'),who=$('#gwho');
+  const back=()=>{const b=document.createElement('button');b.className='btn w';b.textContent='回到游戏首页';b.onclick=()=>{location.hash='';login()};row.appendChild(b)};
+  const chooser=(label,url)=>{const a=document.createElement('a');a.className='btn g';a.style.cssText='display:inline-grid;place-items:center;text-decoration:none';a.target='_top';a.rel='noopener';
+    const SL=String.fromCharCode(47);a.href='https:'+SL+SL+'accounts.google.com'+SL+'AccountChooser?continue='+encodeURIComponent(url+(url.indexOf('?')>=0?'&':'?')+'page=teacher');a.textContent=label;row.appendChild(a)};
+  if(!gas){who.textContent='这个版本没有连接 Google 账号。';
+    const b=document.createElement('button');b.className='btn g';b.textContent='用目前账号验证';b.onclick=async()=>{await READY;if(DB&&USER&&await isAdmin()){ADMIN_OK=true;admin()}else $('#aer').textContent='后台只能在学校的 Google 网页版使用。'};row.appendChild(b);back();return}
+  google.script.run.withSuccessHandler(w=>{w=w||{};const em=String(w.email||''),url=String(w.url||'');
+    if(!em){who.textContent='目前没有登入 Google 账号。';chooser('用 Google 账号登入',url);back();return}
+    who.textContent='目前登入的 Google 账号：'+em;
+    if(w.admin){$('#gacct').classList.add('ok');const b=document.createElement('button');b.className='btn g';b.textContent='进入后台';b.onclick=()=>{ADMIN_OK=true;admin()};row.appendChild(b);back();b.focus()}
+    else{$('#gacct').classList.add('no');$('#aer').textContent='这个账号不是管理员账号，无法进入后台。请切换到管理员的 Google 账号。';chooser('切换 Google 账号',url);back()}})
+   .withFailureHandler(()=>{who.textContent='无法读取 Google 账号，请重新整理网页。';back()}).whoami()}
+function route(){if(location.hash==='#teacher')teacherLogin()}
+addEventListener('hashchange',()=>{if(location.hash==='#teacher')teacherLogin();else if(ADMIN_OK||!S){ADMIN_OK=false;if(unA){unA();unA=null}login()}});
+let unA=null,AR=[],AF={cls:'',q:'',sort:'score'},isOwn=false;
+async function admin(){if(!ADMIN_OK)return teacherLogin();S=null;hud();clearInterval(tmr);drawStalls();placeAvatar(false);try{isOwn=await USER.isOwner()}catch(e){isOwn=false}
+  $('#panel').innerHTML=`<div class="card"><div class="row" style="margin-top:0;align-items:center"><h1 class="disp" style="margin:0">管理员后台 · 学生爱心基金</h1><span class="sp"></span><button class="btn w" id="bk">离开后台</button></div>
+  <p class="mut">每位学生最近一次游戏的爱心基金，会在学生答题时自动更新。</p>
+  <div class="pkbox" id="pkbox"><b>双人 PK</b><span id="pkst">检查中…</span><button class="btn s" id="pkbtn" disabled>…</button><span class="mut">锁定时学生看得到按钮，但不能进入比赛。</span></div>
+  <div class="row"><select class="inp" id="fc" style="max-width:200px"><option value="">全部班级</option>${CLASSES.flat().map(c=>`<option>${c}</option>`).join('')}</select>
+  <input class="inp" id="fq" placeholder="搜寻姓名或学号" style="max-width:200px"><select class="inp" id="fs" style="max-width:200px"><option value="score">总分：高到低</option><option value="money">基金：高到低</option><option value="at">最近更新</option><option value="cls">按班级</option></select>
+  <button class="btn g" id="csv">下载分数 (Excel)</button><span id="slk"></span></div><div class="row" id="ast"></div><p class="mut" id="amsg">载入中…</p>
+  <div class="sheet" style="margin-top:8px"><table class="xl adm"><thead><tr><th>#</th><th>学号</th><th>姓名</th><th>班级</th><th>总分</th><th>初级</th><th>中级</th><th>高级</th><th>完成题数</th><th>一次答对</th><th>看答案</th><th>超时</th><th>徽章</th><th>最近爱心基金</th><th>已捐助</th><th>爱心奖状</th><th>关卡</th><th>状态</th><th>模式</th><th>更新时间</th>${isOwn?'<th></th>':''}</tr></thead><tbody id="ab"></tbody></table></div></div>`;
+  $('#bk').onclick=()=>{ADMIN_OK=false;if(unA){unA();unA=null}location.hash='';login()};
+  $('#fc').value=AF.cls;$('#fq').value=AF.q;$('#fs').value=AF.sort;
+  $('#fc').onchange=e=>{AF.cls=e.target.value;drawA()};$('#fq').oninput=e=>{AF.q=e.target.value.trim();drawA()};$('#fs').onchange=e=>{AF.sort=e.target.value;drawA()};
+  $('#csv').onclick=()=>{const rows=viewA(),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+    const t='﻿'+['学号,学校电邮,姓名,班级,总分(满分100),初级分数,中级分数,高级分数,完成题数,总题数,一次答对率(%),看答案题数,超时题数,徽章,最近爱心基金(RM),已捐助(RM),爱心奖状数,关卡,状态,模式,更新时间',...rows.map(r=>[r.sid,r.email,r.name,r.cls,r.score,r.s1,r.s2,r.s3,r.qd,r.qt,r.acc,r.rev,r.late,r.badges,r.money,r.donated,r.lc,r.lv,r.done?'已完成':'进行中',r.mode,tm(r.at)].map(q).join(','))].join('\r\n');
+    dlFile(`学生分数_${new Date().toISOString().slice(0,10)}.csv`,new Blob([t],{type:'text/csv'}),$('#amsg'))};
+  if(window.google&&google.script&&google.script.run)google.script.run.withSuccessHandler(u=>{if(typeof u==='string'&&u.indexOf('https:'+'\/'+'\/docs.google.com'+'\/')===0&&$('#slk')){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.className='btn w';l.style.cssText='display:inline-grid;place-items:center;text-decoration:none';l.textContent='打开成绩试算表';$('#slk').appendChild(l)}}).getSheetUrl();
+  const pkDraw=()=>{const st=$('#pkst'),b=$('#pkbtn');if(!st)return;st.textContent=PKOPEN?'目前：开放中':'目前：锁定';st.className=PKOPEN?'on':'off';b.disabled=false;b.textContent=PKOPEN?'锁定双人 PK':'开放双人 PK';b.className='btn s '+(PKOPEN?'w':'g')};
+  if(window.google&&google.script&&google.script.run){loadPk(pkDraw);$('#pkbtn').onclick=()=>{const b=$('#pkbtn');b.disabled=true;
+    google.script.run.withSuccessHandler(r=>{PKOPEN=!!(r&&r.pk);pkDraw();toast(PKOPEN?'双人 PK 已开放':'双人 PK 已锁定')}).withFailureHandler(()=>{b.disabled=false;toast('设定失败，请再试一次')}).setPk(!PKOPEN)}}
+  else $('#pkbox').hidden=true;
+  if(unA)unA();const to=setTimeout(()=>{if($('#amsg'))$('#amsg').textContent='暂时连不上资料库，请稍后再看。'},10000);
+  unA=DB.collection('funds').onSnapshot(sn=>{clearTimeout(to);AR=[];sn.docs.forEach(d=>{const p=(d.data()||{}).players||{};for(const k in p){const r=p[k]||{};AR.push({uid:d.id,key:k,sid:String(r.sid||''),email:String(r.email||''),name:String(r.name||''),cls:String(r.cls||''),money:+r.money||0,score:+r.score||0,s1:+r.s1||0,s2:+r.s2||0,s3:+r.s3||0,qd:+r.qd||0,qt:+r.qt||0,acc:+r.acc||0,rev:+r.rev||0,late:+r.late||0,badges:String(r.badges||''),donated:+r.donated||0,lc:+r.lc||0,lv:+r.lv||0,done:!!r.done,mode:String(r.mode||''),at:+r.at||0})}});
+    if($('#amsg'))$('#amsg').textContent=AR.length?'':'还没有学生的纪录。学生开始游戏后就会出现在这里。';drawA()},e=>{clearTimeout(to);if($('#amsg'))$('#amsg').textContent='无法读取纪录（只有老师/编辑者可以查看）。'})}
+const tm=t=>t?new Date(t).toLocaleString('zh-CN',{hour12:false}):'';
+function viewA(){let r=AR.filter(x=>(!AF.cls||x.cls===AF.cls)&&(!AF.q||x.name.includes(AF.q)||x.sid.includes(AF.q)));
+  r.sort(AF.sort==='score'?(a,b)=>b.score-a.score||b.money-a.money:AF.sort==='at'?(a,b)=>b.at-a.at:AF.sort==='cls'?(a,b)=>a.cls.localeCompare(b.cls,'zh')||b.money-a.money:(a,b)=>b.money-a.money);return r}
+function drawA(){const b=$('#ab');if(!b)return;const r=viewA();
+  $('#ast').innerHTML=`<span class="chip">学生 <b>${r.length}</b> 人</span><span class="chip">已完成 <b>${r.filter(x=>x.done).length}</b> 人</span>${r.length?`<span class="chip">平均分 <b>${Math.round(r.reduce((s,x)=>s+x.score,0)/r.length)}</b></span>`:''}<span class="chip money">总基金 RM ${r.reduce((s,x)=>s+x.money,0)}</span>`;
+  b.innerHTML=r.map((x,i)=>`<tr><td class="n">${i+1}</td><td title="${esc(x.email)}">${esc(x.sid)}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td class="n"><b class="sc ${x.score>=80?'hi':x.score<50?'lo':''}">${x.score}</b></td><td class="n">${x.s1}</td><td class="n">${x.s2}</td><td class="n">${x.s3}</td><td class="n">${x.qd}/${x.qt}</td><td class="n">${x.acc}%</td><td class="n">${x.rev}</td><td class="n">${x.late}</td><td style="white-space:normal;min-width:120px">${esc(x.badges)}</td><td class="n">RM ${x.money}</td><td class="n">RM ${x.donated}</td><td class="n">${x.lc}</td><td class="n">${x.lv}/${NL}</td><td>${x.done?'已完成':'进行中'}</td><td>${esc(x.mode)}</td><td>${esc(tm(x.at))}</td>${isOwn?`<td><button class="btn w s" data-del="${i}">删除</button></td>`:''}</tr>`).join('');
+  b.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{const x=r[+btn.dataset.del];
+    modal(`<h2 class="disp">删除纪录？</h2><p>确定删除 ${esc(x.cls)} ${esc(x.name)} 的纪录吗？</p><div class="row"><button class="btn" id="y">删除</button><button class="btn w" id="n">取消</button></div>`,()=>{
+      $('#n').onclick=closeM;$('#y').onclick=async()=>{closeM();try{const ref=DB.doc('funds/'+x.uid),sn=await ref.get(),p={...((sn.data()||{}).players||{})};delete p[x.key];
+        if(Object.keys(p).length)await ref.set({players:p});else await ref.delete()}catch(e){$('#amsg').textContent='删除失败。'}}})})}
+
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let k=0;k<70;k++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=CANOPY[k%8];c.style.animationDuration=2+Math.random()*2.5+'s';c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),5200)}}
+function modal(html,bind){$('#mbox').innerHTML=html;$('#modal').classList.add('on');bind&&bind();const b=$('#mbox .btn');b&&b.focus()}
+function closeM(){$('#modal').classList.remove('on');stopTalk();setTimeout(()=>{const f=$('#fin');if(f&&curQ&&!$('#modal').classList.contains('on'))f.focus()},0)}
+
+/* ===== 启动 ===== */
+try{sceneSVG()}catch(e){window.__report&&window.__report('画面绘制失败：'+e.message)}
+$('#tRules').onclick=rulesModal;$('#tBoard').onclick=boardModal;$('#tDress').onclick=dressModal;$('#tCampus').onclick=()=>campusView();
+if(window.claude&&claude.use){claude.use('room').then(r=>{ROOM=r}).catch(()=>{});claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+  READY=Promise.all([claude.use('db'),claude.use('user')]).then(async([d,u])=>{DB=d;USER=u;if(u){try{UID=await u.id()}catch(e){}}}).catch(()=>{})}
+try{login()}catch(e){window.__report&&window.__report('首页载入失败：'+e.message)}route();window.__fairOK=true;
+}
+</script>
+</body>
+</html>
