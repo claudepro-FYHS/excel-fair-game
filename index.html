@@ -255,7 +255,7 @@ table.xl{border-collapse:collapse;font-size:15px;user-select:none}
 (function(){function show(m){try{var d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff0ee;border:2px solid #e0412f;color:#b8301f;padding:8px 12px;border-radius:10px;font:14px/1.5 sans-serif;white-space:pre-wrap;max-height:40vh;overflow:auto';(document.body||document.documentElement).appendChild(d)}
   d.textContent+=(d.textContent?'\n':'程式出错（请把这个画面截图给负责老师）：\n')+m}catch(e){}}
  window.__report=show;
- window.addEventListener('error',function(e){show((e.message||'未知错误')+(e.lineno?'（第 '+e.lineno+' 行）':''))});
+ window.addEventListener('error',function(e){if(e.message==='Script error.')return;show((e.message||'未知错误')+(e.lineno?'（第 '+e.lineno+' 行）':''))});
  window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('未处理的错误：'+(r&&r.message||r))});
  window.addEventListener('load',function(){if(!window.__fairOK)show('游戏程式没有完整载入。请检查 Apps Script 里的 index.html 是否完整贴上（最后一行应该是 </html>），再重新部署新版本。')});})();
 </script>
@@ -291,13 +291,14 @@ table.xl{border-collapse:collapse;font-size:15px;user-select:none}
     return new Promise(function(res,rej){
       var cb='__fj'+(++N)+'_'+Date.now(),sc=document.createElement('script'),done=false;
       function end(){done=true;try{delete window[cb]}catch(e){window[cb]=undefined}sc.remove()}
-      var tm=setTimeout(function(){if(done)return;end();rej(new Error('连线逾时，请再试一次'))},25000);
+      var tm=setTimeout(function(){if(done)return;if(fn==='whoami'){fail();return}end();rej(new Error('连线逾时，请再试一次'))},20000);
       window[cb]=function(j){clearTimeout(tm);end();
         if(j.err==='AUTH'){setTok('');gate('登入已过期，请重新登入。');rej(new Error('AUTH'));return}
         if(j.err){rej(new Error(j.err));return}res(j.v)};
-      sc.onerror=function(){if(done)return;clearTimeout(tm);end();
-        if(fn==='whoami')gate('连不上学校后台。请用 Chrome 浏览器，并先登入学校 Google 账号后再试。');
-        rej(new Error('连不上后台'))};
+      function fail(){if(done)return;clearTimeout(tm);end();
+        if(fn==='whoami'){gate('正在转到 Google 版游戏……');location.replace(C.LOGIN_URL+(Q.get('page')==='teacher'?'?page=teacher':''))}
+        rej(new Error('连不上后台'))}
+      sc.onerror=fail;sc.onload=function(){setTimeout(fail,50)};
       sc.src=C.API_URL+'?fn='+encodeURIComponent(fn)+'&a='+encodeURIComponent(JSON.stringify(args))+'&t='+encodeURIComponent(getTok())+'&cb='+cb;
       document.head.appendChild(sc);
     });
