@@ -93,6 +93,7 @@ label.f{display:block;font-weight:700;margin:16px 0 6px}
 .certimg{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 4px 14px #0003;margin:10px 0}
 #mbox:has(.certimg){max-width:860px}
 .adm td{cursor:default}
+.tbox{background:#f4f9f5;border:2px solid #cfe6d6;border-radius:14px;padding:10px 14px;margin:10px 0}.tbox summary{cursor:pointer}.clsrow{display:flex;flex-wrap:wrap;gap:6px}
 .linkbtn{border:0;background:none;color:#2f7dd1;text-decoration:underline;cursor:pointer;font:inherit;padding:0 4px}
 #gate{position:fixed;inset:0;z-index:50;background:linear-gradient(#9fdcff,#ffe7b3);display:grid;place-items:center;padding:16px}
 #gate .gcard{background:#fffaf0;border-radius:22px;padding:30px;max-width:520px;width:100%;text-align:center;box-shadow:0 8px 0 var(--line),0 20px 50px #0003}
@@ -888,7 +889,14 @@ function catScore(c){const st=S.cs[c],tot=S.plan.slice(c*5,c*5+5).reduce((n,p)=>
 function scoreOf(){const st=S.stats,cats=[];for(let c=catOf(S.start);c<=catOf(S.end-1);c++)cats.push(c);
   const sc=[0,1,2].map(c=>catScore(c).score),tot=S.plan.slice(S.start,S.end).reduce((n,p)=>n+p.length,0),a=Math.min(st.q,tot);
   return{score:Math.round(cats.reduce((n,c)=>n+sc[c],0)/cats.length),s1:sc[0],s2:sc[1],s3:sc[2],qd:a,qt:tot,acc:a?Math.round(st.first/a*100):0,rev:st.rev||0,late:st.late}}
-function save(){if(S&&S.mode==='solo')store.set(SAVE,S);sync();pushFund()}
+function save(){if(S){S.at=Date.now();if(S.mode==='solo')store.set(SAVE,S)}sync();pushFund()}
+/* 目前进度：记录学生玩到哪里，时间到了没完成也看得到 */
+function progOf(){const cur=Math.min(S.stall,S.end),cnt=k=>{const lo=Math.max(k*5,S.start),hi=Math.min(k*5+5,S.end);return hi>lo?Math.max(0,Math.min(cur,hi)-lo):0};
+  const prog=S.stall>=S.end?'全部完成':`${CATS[catOf(S.stall)].n} · 第 ${S.stall+1} 关 · 做到第 ${Math.min(S.qi+1,(S.plan[S.stall]||[]).length||1)} 题`;
+  return{prog,lvd:Math.max(0,cur-S.start),c1:cnt(0),c2:cnt(1),c3:cnt(2)}}
+/* 云端进度：换电脑也能继续 */
+function cloudState(){return new Promise(ok=>{if(!(window.google&&google.script&&google.script.run))return ok(null);const t=setTimeout(()=>ok(null),8000);
+  try{google.script.run.withSuccessHandler(v=>{clearTimeout(t);try{ok(v?JSON.parse(v):null)}catch(e){ok(null)}}).withFailureHandler(()=>{clearTimeout(t);ok(null)}).loadState()}catch(e){clearTimeout(t);ok(null)}})}
 function sync(){if(NR&&S)NR.presence({n:S.name,c:S.cls,ready:true,lv:S.stall,qi:S.qi,m:S.money,done:S.stall>=S.end}).catch(()=>{})}
 
 /* ===== HUD ===== */
@@ -950,8 +958,9 @@ function login(){S=null;hud();clearInterval(tmr);drawStalls();placeAvatar(false)
     if(window.claude&&!acct&&!(USER&&await USER.isOwner().catch(()=>false)))return er.textContent='请先用 foonyew.edu.my 学校账号登入 claude.ai，再打开这个游戏。';
     if(acct&&!SCHOOL.test(acct))return er.textContent='你目前登入的不是 foonyew.edu.my 学校账号，请换学校账号登入。';
     if(acct&&acct!==email)return er.textContent='你输入的电邮和目前登入的账号（'+acct+'）不一样。';
-    if(LG.mode==='solo'){const sv=store.get(SAVE);
-      if(sv&&sv.name===name&&sv.cls===LG.cls&&sv.email===email&&sv.v===2&&sv.stall+sv.qi>0)return modal(`<h2 class="disp">欢迎回来，${esc(name)}！</h2><p>你上次玩到第 ${sv.stall+1} 关，已筹得 RM ${sv.money-(sv.sm||0)}。继续的话会回到地图，第 ${sv.stall+1} 关会重新开始，题目会重新随机。</p><div class="row"><button class="btn g" id="cont">继续上次进度</button><button class="btn w" id="fresh">重新开始</button></div>`,()=>{
+    if(LG.mode==='solo'){const b0=$('#start');b0.disabled=true;er.textContent='读取进度中…';const lo=store.get(SAVE),cl=await cloudState();b0.disabled=false;er.textContent='';
+      const ok2=x=>x&&x.email===email&&x.v===2,sv=[lo,cl].filter(ok2).sort((a,b)=>(b.at||0)-(a.at||0)||(b.stall-a.stall))[0]||null;if(sv&&(sv.name!==name||sv.cls!==LG.cls)){sv.name=name;sv.cls=LG.cls}
+      if(sv&&sv.stall+sv.qi>0)return modal(`<h2 class="disp">欢迎回来，${esc(name)}！</h2><p>你上次玩到第 ${sv.stall+1} 关，已筹得 RM ${sv.money-(sv.sm||0)}。继续的话会回到地图，第 ${sv.stall+1} 关会重新开始，题目会重新随机。</p><div class="row"><button class="btn g" id="cont">继续上次进度</button><button class="btn w" id="fresh">重新开始</button></div><p class="mut">注意：重新开始会从第 1 关玩起，之前的进度和分数会被新的取代。</p>`,()=>{
         $('#cont').onclick=()=>{S=sv;S.money-=S.sm||0;if(S.cs&&S.stall<NL)S.cs[catOf(S.stall)].m-=S.sm||0;S.sm=0;S.qi=0;S.seed=rseed();S.plan=makePlan(S.seed);closeM();startGame(true)};
         $('#fresh').onclick=()=>{store.del(SAVE);closeM();S=newState({name,email,cls:LG.cls,mode:'solo',seed:rseed()});startGame()}});
       S=newState({name,email,cls:LG.cls,mode:'solo',seed:rseed()});return startGame()}
@@ -1295,19 +1304,19 @@ function cert(x,back){if(x.fresh!==false)confetti();const cv=certCanvas(x),url=c
 /* ===== 爱心基金纪录（后台） ===== */
 let fw=false,fp=false;
 async function pushFund(){if(!DB||!UID||!S)return;if(fw){fp=true;return}fw=true;
-  const key=(S.email||S.cls+'|'+S.name).replace(/[.@]/g,'_'),rec={name:S.name,cls:S.cls,email:S.email||'',sid:sidOf(S.email),money:S.money+(S.donated||0),donated:S.donated||0,lc:(S.dcerts||[]).length,lv:Math.min(S.stall+1,NL),done:S.stall>=S.end,mode:S.mode==='pk'?'双人PK·'+CATS[catOf(S.start)].n:'单人',at:Date.now(),...scoreOf(),badges:badgeNames().join('、')};
+  const key=(S.email||S.cls+'|'+S.name).replace(/[.@]/g,'_'),rec={name:S.name,cls:S.cls,email:S.email||'',sid:sidOf(S.email),money:S.money+(S.donated||0),donated:S.donated||0,lc:(S.dcerts||[]).length,lv:Math.min(S.stall+1,NL),done:S.stall>=S.end,...progOf(),st:S.mode==='solo'?JSON.stringify(S):'',mode:S.mode==='pk'?'双人PK·'+CATS[catOf(S.start)].n:'单人',at:Date.now(),...scoreOf(),badges:badgeNames().join('、')};
   try{const ref=DB.doc('funds/'+UID),sn=await ref.get();if(sn.exists)await ref.update({players:{[key]:rec}});else await ref.set({players:{[key]:rec}})}catch(e){}
   fw=false;if(fp){fp=false;pushFund()}}
 /* 管理员登入：网址后面加 #teacher 才会出现 */
 const ADMIN_EMAIL='leepeiting@foonyew.edu.my',SCHOOL=/^(jb\d{1,12}|leepeiting)@foonyew\.edu\.my$/;
 async function acctEmail(){await READY;if(!USER)return null;try{const e=await USER.email();return e?e.trim().toLowerCase():null}catch(e){return null}}
-const sidOf=e=>{const m=String(e||'').match(/^jb(\d+)@/i);return m?m[1]:''};let ADMIN_OK=false,READY=Promise.resolve();
+const sidOf=e=>{const m=String(e||'').match(/^jb(\d+)@/i);return m?m[1]:''};let ADMIN_OK=false,READY=Promise.resolve(),ROLE={admin:false,classes:[]};
 async function isAdmin(){await READY;if(!USER)return false;let em=null,own=false;try{em=await USER.email()}catch(e){}try{own=await USER.isOwner()}catch(e){}
   if(em)return em.trim().toLowerCase()===ADMIN_EMAIL;return own}
 function teacherLogin(){S=null;hud();clearInterval(tmr);ADMIN_OK=false;if(unA){unA();unA=null}
   const gas=!!(window.google&&google.script&&google.script.run);
-  $('#panel').innerHTML=`<div class="card" style="max-width:600px;margin:0 auto"><h1 class="disp">管理员登入</h1>
-  <p>后台只限管理员的 <b>Google 账号</b>登入。账号和密码由 Google 验证，本网站不会看到或储存你的密码。</p>
+  $('#panel').innerHTML=`<div class="card" style="max-width:600px;margin:0 auto"><h1 class="disp">老师 / 管理员登入</h1>
+  <p>后台只限管理员和老师名单里的 <b>Google 账号</b>登入。账号和密码由 Google 验证，本网站不会看到或储存你的密码。</p>
   <div class="gacct" id="gacct"><span class="gdot"></span><span id="gwho">正在检查目前登入的 Google 账号…</span></div>
   <div class="err" id="aer"></div><div class="row" id="arow"></div>
   <p class="tip">如果浏览器同时登入了好几个 Google 账号，建议用无痕视窗（Ctrl + Shift + N）打开后台网址，只登入管理员账号。</p></div>`;
@@ -1320,40 +1329,53 @@ function teacherLogin(){S=null;hud();clearInterval(tmr);ADMIN_OK=false;if(unA){u
   google.script.run.withSuccessHandler(w=>{w=w||{};const em=String(w.email||''),url=String(w.url||'');
     if(!em){who.textContent='目前没有登入 Google 账号。';chooser('用 Google 账号登入',url);back();return}
     who.textContent='目前登入的 Google 账号：'+em;
-    if(w.admin){$('#gacct').classList.add('ok');const b=document.createElement('button');b.className='btn g';b.textContent='进入后台';b.onclick=()=>{ADMIN_OK=true;admin()};row.appendChild(b);back();b.focus()}
-    else{$('#gacct').classList.add('no');$('#aer').textContent='这个账号不是管理员账号，无法进入后台。请切换到管理员的 Google 账号。';chooser('切换 Google 账号',url);back()}})
+    if(w.admin||w.teacher){ROLE={admin:!!w.admin,classes:w.admin?[]:(w.classes||[]),tname:w.tname||''};$('#gacct').classList.add('ok');const b=document.createElement('button');b.className='btn g';b.textContent=w.admin?'进入后台':'进入老师后台';b.onclick=()=>{ADMIN_OK=true;admin()};row.appendChild(b);back();b.focus()}
+    else{$('#gacct').classList.add('no');$('#aer').textContent='这个账号还没有后台权限。请切换到管理员或老师的 Google 账号；老师账号要先由管理员加入「老师名单」。';chooser('切换 Google 账号',url);back()}})
    .withFailureHandler(()=>{who.textContent='无法读取 Google 账号，请重新整理网页。';back()}).whoami()}
 function route(){if(location.hash==='#teacher')teacherLogin()}
 addEventListener('hashchange',()=>{if(location.hash==='#teacher')teacherLogin();else if(ADMIN_OK||!S){ADMIN_OK=false;if(unA){unA();unA=null}login()}});
 let unA=null,AR=[],AF={cls:'',q:'',sort:'score'},isOwn=false;
 async function admin(){if(!ADMIN_OK)return teacherLogin();S=null;hud();clearInterval(tmr);drawStalls();placeAvatar(false);try{isOwn=await USER.isOwner()}catch(e){isOwn=false}
-  $('#panel').innerHTML=`<div class="card"><div class="row" style="margin-top:0;align-items:center"><h1 class="disp" style="margin:0">管理员后台 · 学生爱心基金</h1><span class="sp"></span><button class="btn w" id="bk">离开后台</button></div>
-  <p class="mut">每位学生最近一次游戏的爱心基金，会在学生答题时自动更新。</p>
-  <div class="pkbox" id="pkbox"><b>双人 PK</b><span id="pkst">检查中…</span><button class="btn s" id="pkbtn" disabled>…</button><span class="mut">锁定时学生看得到按钮，但不能进入比赛。</span></div>
-  <div class="row"><select class="inp" id="fc" style="max-width:200px"><option value="">全部班级</option>${CLASSES.flat().map(c=>`<option>${c}</option>`).join('')}</select>
+  $('#panel').innerHTML=`<div class="card"><div class="row" style="margin-top:0;align-items:center"><h1 class="disp" style="margin:0">${ROLE.admin?'管理员后台':'老师后台'} · 学生分数与进度</h1><span class="sp"></span><button class="btn w" id="bk">离开后台</button></div>
+  <p class="mut">每位学生答一题就会自动更新分数和「目前进度」。时间到了还没完成的学生，也能看到他玩到哪一关。${ROLE.admin?'':`<br>你负责的班级：<b>${esc(ROLE.classes.join('、'))}</b>`}</p>
+  ${ROLE.admin?'<details class="tbox" id="tbox"><summary><b>老师名单</b>：让其他老师登入后台，只看和下载自己的班级</summary><div id="tlist" class="mut">载入中…</div><div class="row"><input class="inp" id="tem" placeholder="老师学校电邮" style="max-width:260px"><input class="inp" id="tnm" placeholder="老师姓名" style="max-width:160px"></div><p class="mut" style="margin:6px 0 2px">负责的班级（可选多个）：</p><div class="clsrow" id="tcls"></div><div class="row"><button class="btn g s" id="tadd">加入 / 更新老师</button><span class="mut" id="tmsg"></span></div></details>':''}
+  ${ROLE.admin?'<div class="pkbox" id="pkbox"><b>双人 PK</b><span id="pkst">检查中…</span><button class="btn s" id="pkbtn" disabled>…</button><span class="mut">锁定时学生看得到按钮，但不能进入比赛。</span></div>':''}
+  <div class="row"><select class="inp" id="fc" style="max-width:200px"><option value="">${ROLE.admin?'全部班级':'我的全部班级'}</option>${(ROLE.admin?CLASSES.flat():ROLE.classes).map(c=>`<option>${esc(c)}</option>`).join('')}</select>
   <input class="inp" id="fq" placeholder="搜寻姓名或学号" style="max-width:200px"><select class="inp" id="fs" style="max-width:200px"><option value="score">总分：高到低</option><option value="money">基金：高到低</option><option value="at">最近更新</option><option value="cls">按班级</option></select>
   <button class="btn g" id="csv">下载分数 (Excel)</button><span id="slk"></span></div><div class="row" id="ast"></div><p class="mut" id="amsg">载入中…</p>
-  <div class="sheet" style="margin-top:8px"><table class="xl adm"><thead><tr><th>#</th><th>学号</th><th>姓名</th><th>班级</th><th>总分</th><th>初级</th><th>中级</th><th>高级</th><th>完成题数</th><th>一次答对</th><th>看答案</th><th>超时</th><th>徽章</th><th>最近爱心基金</th><th>已捐助</th><th>爱心奖状</th><th>关卡</th><th>状态</th><th>模式</th><th>更新时间</th>${isOwn?'<th></th>':''}</tr></thead><tbody id="ab"></tbody></table></div></div>`;
+  <div class="sheet" style="margin-top:8px"><table class="xl adm"><thead><tr><th>#</th><th>学号</th><th>姓名</th><th>班级</th><th>总分</th><th>初级</th><th>中级</th><th>高级</th><th>完成题数</th><th>一次答对</th><th>看答案</th><th>超时</th><th>目前进度</th><th>已完成关卡</th><th>初/中/高 完成关</th><th>徽章</th><th>最近爱心基金</th><th>已捐助</th><th>爱心奖状</th><th>状态</th><th>模式</th><th>更新时间</th>${isOwn?'<th></th>':''}</tr></thead><tbody id="ab"></tbody></table></div></div>`;
   $('#bk').onclick=()=>{ADMIN_OK=false;if(unA){unA();unA=null}location.hash='';login()};
   $('#fc').value=AF.cls;$('#fq').value=AF.q;$('#fs').value=AF.sort;
   $('#fc').onchange=e=>{AF.cls=e.target.value;drawA()};$('#fq').oninput=e=>{AF.q=e.target.value.trim();drawA()};$('#fs').onchange=e=>{AF.sort=e.target.value;drawA()};
   $('#csv').onclick=()=>{const rows=viewA(),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-    const t='﻿'+['学号,学校电邮,姓名,班级,总分(满分100),初级分数,中级分数,高级分数,完成题数,总题数,一次答对率(%),看答案题数,超时题数,徽章,最近爱心基金(RM),已捐助(RM),爱心奖状数,关卡,状态,模式,更新时间',...rows.map(r=>[r.sid,r.email,r.name,r.cls,r.score,r.s1,r.s2,r.s3,r.qd,r.qt,r.acc,r.rev,r.late,r.badges,r.money,r.donated,r.lc,r.lv,r.done?'已完成':'进行中',r.mode,tm(r.at)].map(q).join(','))].join('\r\n');
-    dlFile(`学生分数_${new Date().toISOString().slice(0,10)}.csv`,new Blob([t],{type:'text/csv'}),$('#amsg'))};
-  if(window.google&&google.script&&google.script.run)google.script.run.withSuccessHandler(u=>{if(typeof u==='string'&&u.indexOf('https:'+'\/'+'\/docs.google.com'+'\/')===0&&$('#slk')){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.className='btn w';l.style.cssText='display:inline-grid;place-items:center;text-decoration:none';l.textContent='打开成绩试算表';$('#slk').appendChild(l)}}).getSheetUrl();
+    const t='﻿'+['学号,学校电邮,姓名,班级,总分(满分100),初级分数,中级分数,高级分数,目前进度,已完成关卡(15关),初级完成关(5关),中级完成关(5关),高级完成关(5关),完成题数,总题数,一次答对率(%),看答案题数,超时题数,徽章,最近爱心基金(RM),已捐助(RM),爱心奖状数,状态,模式,更新时间',...rows.map(r=>[r.sid,r.email,r.name,r.cls,r.score,r.s1,r.s2,r.s3,r.prog||(r.done?'全部完成':''),r.lvd,r.c1,r.c2,r.c3,r.qd,r.qt,r.acc,r.rev,r.late,r.badges,r.money,r.donated,r.lc,r.done?'已完成':'进行中',r.mode,tm(r.at)].map(q).join(','))].join('\r\n');
+    dlFile(`学生分数_${AF.cls||(ROLE.admin?'全部班级':'我的班级')}_${new Date().toISOString().slice(0,10)}.csv`,new Blob([t],{type:'text/csv'}),$('#amsg'))};
+  if(ROLE.admin&&window.google&&google.script&&google.script.run)google.script.run.withSuccessHandler(u=>{if(typeof u==='string'&&u.indexOf('https:'+'\/'+'\/docs.google.com'+'\/')===0&&$('#slk')){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.className='btn w';l.style.cssText='display:inline-grid;place-items:center;text-decoration:none';l.textContent='打开成绩试算表';$('#slk').appendChild(l)}}).getSheetUrl();
+  if(ROLE.admin&&window.google&&google.script&&google.script.run)teacherBox();
   const pkDraw=()=>{const st=$('#pkst'),b=$('#pkbtn');if(!st)return;st.textContent=PKOPEN?'目前：开放中':'目前：锁定';st.className=PKOPEN?'on':'off';b.disabled=false;b.textContent=PKOPEN?'锁定双人 PK':'开放双人 PK';b.className='btn s '+(PKOPEN?'w':'g')};
-  if(window.google&&google.script&&google.script.run){loadPk(pkDraw);$('#pkbtn').onclick=()=>{const b=$('#pkbtn');b.disabled=true;
+  if(!ROLE.admin){}else if(window.google&&google.script&&google.script.run){loadPk(pkDraw);$('#pkbtn').onclick=()=>{const b=$('#pkbtn');b.disabled=true;
     google.script.run.withSuccessHandler(r=>{PKOPEN=!!(r&&r.pk);pkDraw();toast(PKOPEN?'双人 PK 已开放':'双人 PK 已锁定')}).withFailureHandler(()=>{b.disabled=false;toast('设定失败，请再试一次')}).setPk(!PKOPEN)}}
   else $('#pkbox').hidden=true;
   if(unA)unA();const to=setTimeout(()=>{if($('#amsg'))$('#amsg').textContent='暂时连不上资料库，请稍后再看。'},10000);
-  unA=DB.collection('funds').onSnapshot(sn=>{clearTimeout(to);AR=[];sn.docs.forEach(d=>{const p=(d.data()||{}).players||{};for(const k in p){const r=p[k]||{};AR.push({uid:d.id,key:k,sid:String(r.sid||''),email:String(r.email||''),name:String(r.name||''),cls:String(r.cls||''),money:+r.money||0,score:+r.score||0,s1:+r.s1||0,s2:+r.s2||0,s3:+r.s3||0,qd:+r.qd||0,qt:+r.qt||0,acc:+r.acc||0,rev:+r.rev||0,late:+r.late||0,badges:String(r.badges||''),donated:+r.donated||0,lc:+r.lc||0,lv:+r.lv||0,done:!!r.done,mode:String(r.mode||''),at:+r.at||0})}});
+  unA=DB.collection('funds').onSnapshot(sn=>{clearTimeout(to);AR=[];sn.docs.forEach(d=>{const p=(d.data()||{}).players||{};for(const k in p){const r=p[k]||{};AR.push({uid:d.id,key:k,sid:String(r.sid||''),email:String(r.email||''),name:String(r.name||''),cls:String(r.cls||''),money:+r.money||0,score:+r.score||0,s1:+r.s1||0,s2:+r.s2||0,s3:+r.s3||0,qd:+r.qd||0,qt:+r.qt||0,acc:+r.acc||0,rev:+r.rev||0,late:+r.late||0,badges:String(r.badges||''),donated:+r.donated||0,lc:+r.lc||0,lv:+r.lv||0,prog:String(r.prog||''),lvd:+r.lvd||0,c1:+r.c1||0,c2:+r.c2||0,c3:+r.c3||0,done:!!r.done,mode:String(r.mode||''),at:+r.at||0})}});
     if($('#amsg'))$('#amsg').textContent=AR.length?'':'还没有学生的纪录。学生开始游戏后就会出现在这里。';drawA()},e=>{clearTimeout(to);if($('#amsg'))$('#amsg').textContent='无法读取纪录（只有老师/编辑者可以查看）。'})}
+/* 老师名单（只有管理员看得到） */
+function teacherBox(){const sel=new Set(),G=()=>google.script.run;
+  $('#tcls').innerHTML=CLASSES.flat().map(c=>`<button type="button" class="cls" data-tc="${c}">${c}</button>`).join('');
+  $('#tcls').querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{const c=b.dataset.tc;sel.has(c)?sel.delete(c):sel.add(c);b.classList.toggle('on',sel.has(c))});
+  const draw=list=>{const el=$('#tlist');if(!el)return;el.innerHTML=list&&list.length?`<table class="xl adm" style="margin:6px 0"><thead><tr><th>老师</th><th>电邮</th><th>负责班级</th><th></th></tr></thead><tbody>${list.map((t,i)=>`<tr><td>${esc(t.name)}</td><td>${esc(t.email)}</td><td style="white-space:normal">${esc(t.cls.join('、'))}</td><td><button class="btn w s" data-te="${i}">修改</button> <button class="btn w s" data-tr="${i}">移除</button></td></tr>`).join('')}</tbody></table>`:'还没有加入其他老师。';
+    el.querySelectorAll('[data-te]').forEach(b=>b.onclick=()=>{const t=list[+b.dataset.te];$('#tem').value=t.email;$('#tnm').value=t.name;sel.clear();t.cls.forEach(c=>sel.add(c));$('#tcls').querySelectorAll('[data-tc]').forEach(x=>x.classList.toggle('on',sel.has(x.dataset.tc)))});
+    el.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{const t=list[+b.dataset.tr];modal(`<h2 class="disp">移除老师？</h2><p>移除后，${esc(t.name||t.email)} 就不能再进入后台。学生的分数不会被删除。</p><div class="row"><button class="btn" id="y">移除</button><button class="btn w" id="n">取消</button></div>`,()=>{$('#n').onclick=closeM;$('#y').onclick=()=>{closeM();G().withSuccessHandler(draw).withFailureHandler(e=>{$('#tmsg').textContent=String(e&&e.message||e)}).removeTeacher(t.email)}})})};
+  G().withSuccessHandler(draw).withFailureHandler(()=>{$('#tlist').textContent='读取老师名单失败，请重新整理。'}).getTeachers();
+  $('#tadd').onclick=()=>{const em=$('#tem').value.trim().toLowerCase(),m=$('#tmsg');
+    if(!/^[^@\s]+@foonyew\.edu\.my$/.test(em))return m.textContent='请输入老师的 foonyew.edu.my 电邮。';if(/^jb\d+@/.test(em))return m.textContent='这是学生账号，不能设为老师。';if(!sel.size)return m.textContent='请至少点选一个班级。';
+    m.textContent='储存中…';G().withSuccessHandler(l=>{draw(l);m.textContent='已储存。请老师打开后台网址，用这个账号登入。';$('#tem').value='';$('#tnm').value='';sel.clear();$('#tcls').querySelectorAll('.on').forEach(x=>x.classList.remove('on'))}).withFailureHandler(e=>{m.textContent=String(e&&e.message||e)}).setTeacher(em,$('#tnm').value.trim(),[...sel])}}
 const tm=t=>t?new Date(t).toLocaleString('zh-CN',{hour12:false}):'';
 function viewA(){let r=AR.filter(x=>(!AF.cls||x.cls===AF.cls)&&(!AF.q||x.name.includes(AF.q)||x.sid.includes(AF.q)));
   r.sort(AF.sort==='score'?(a,b)=>b.score-a.score||b.money-a.money:AF.sort==='at'?(a,b)=>b.at-a.at:AF.sort==='cls'?(a,b)=>a.cls.localeCompare(b.cls,'zh')||b.money-a.money:(a,b)=>b.money-a.money);return r}
 function drawA(){const b=$('#ab');if(!b)return;const r=viewA();
   $('#ast').innerHTML=`<span class="chip">学生 <b>${r.length}</b> 人</span><span class="chip">已完成 <b>${r.filter(x=>x.done).length}</b> 人</span>${r.length?`<span class="chip">平均分 <b>${Math.round(r.reduce((s,x)=>s+x.score,0)/r.length)}</b></span>`:''}<span class="chip money">总基金 RM ${r.reduce((s,x)=>s+x.money,0)}</span>`;
-  b.innerHTML=r.map((x,i)=>`<tr><td class="n">${i+1}</td><td title="${esc(x.email)}">${esc(x.sid)}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td class="n"><b class="sc ${x.score>=80?'hi':x.score<50?'lo':''}">${x.score}</b></td><td class="n">${x.s1}</td><td class="n">${x.s2}</td><td class="n">${x.s3}</td><td class="n">${x.qd}/${x.qt}</td><td class="n">${x.acc}%</td><td class="n">${x.rev}</td><td class="n">${x.late}</td><td style="white-space:normal;min-width:120px">${esc(x.badges)}</td><td class="n">RM ${x.money}</td><td class="n">RM ${x.donated}</td><td class="n">${x.lc}</td><td class="n">${x.lv}/${NL}</td><td>${x.done?'已完成':'进行中'}</td><td>${esc(x.mode)}</td><td>${esc(tm(x.at))}</td>${isOwn?`<td><button class="btn w s" data-del="${i}">删除</button></td>`:''}</tr>`).join('');
+  b.innerHTML=r.map((x,i)=>`<tr><td class="n">${i+1}</td><td title="${esc(x.email)}">${esc(x.sid)}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td class="n"><b class="sc ${x.score>=80?'hi':x.score<50?'lo':''}">${x.score}</b></td><td class="n">${x.s1}</td><td class="n">${x.s2}</td><td class="n">${x.s3}</td><td class="n">${x.qd}/${x.qt}</td><td class="n">${x.acc}%</td><td class="n">${x.rev}</td><td class="n">${x.late}</td><td style="white-space:nowrap"><b>${esc(x.prog||(x.done?'全部完成':'第 '+x.lv+' 关'))}</b></td><td class="n">${x.lvd}/${NL}</td><td class="n">${x.c1}/5 · ${x.c2}/5 · ${x.c3}/5</td><td style="white-space:normal;min-width:120px">${esc(x.badges)}</td><td class="n">RM ${x.money}</td><td class="n">RM ${x.donated}</td><td class="n">${x.lc}</td><td>${x.done?'已完成':'进行中'}</td><td>${esc(x.mode)}</td><td>${esc(tm(x.at))}</td>${isOwn?`<td><button class="btn w s" data-del="${i}">删除</button></td>`:''}</tr>`).join('');
   b.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{const x=r[+btn.dataset.del];
     modal(`<h2 class="disp">删除纪录？</h2><p>确定删除 ${esc(x.cls)} ${esc(x.name)} 的纪录吗？</p><div class="row"><button class="btn" id="y">删除</button><button class="btn w" id="n">取消</button></div>`,()=>{
       $('#n').onclick=closeM;$('#y').onclick=async()=>{closeM();try{const ref=DB.doc('funds/'+x.uid),sn=await ref.get(),p={...((sn.data()||{}).players||{})};delete p[x.key];
