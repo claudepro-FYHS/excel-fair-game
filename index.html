@@ -942,9 +942,9 @@ function login(){S=null;hud();clearInterval(tmr);drawStalls();placeAvatar(false)
   <div class="err" id="err"></div><div class="row"><button class="btn g" id="start" style="font-size:20px;padding:10px 34px">开始义卖！</button></div></div></div>`;
   const setMode=m=>{LG.mode=m;document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#pkBox').hidden=m!=='pk'};setMode(LG.mode);
   if(LG.em)$('#em').value=LG.em;acctEmail().then(a=>{const i=$('#em');if(a&&i&&SCHOOL.test(a)){i.value=a;i.readOnly=true;$('#emt').textContent='已用学校账号登入：'+a;if(window.FAIR_LOGOUT){const b=document.createElement('button');b.type='button';b.className='linkbtn';b.textContent='登出 / 切换账号';b.onclick=window.FAIR_LOGOUT;$('#emt').append(' ',b)}}});
-  document.querySelectorAll('.cls[data-c]').forEach(b=>b.onclick=()=>{LG.cls=b.dataset.c;document.querySelectorAll('.cls[data-c]').forEach(x=>x.classList.toggle('on',x===b))});
-  document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(b.dataset.m==='pk'&&PKOPEN!==true){$('#err').textContent=PKOPEN===false?'双人 PK 目前未开放，请等老师开放。':'正在检查双人 PK 是否开放…';return}$('#err').textContent='';setMode(b.dataset.m)});
-  const pkUi=()=>{const t=$('#pkTag'),m=$('#pkMode');if(!t)return;t.textContent=PKOPEN===true?'':PKOPEN===false?'未开放':'检查中…';m.classList.toggle('off',PKOPEN!==true);if(PKOPEN!==true&&LG.mode==='pk')setMode('solo')};
+  document.querySelectorAll('.cls[data-c]').forEach(b=>b.onclick=()=>{LG.cls=b.dataset.c;document.querySelectorAll('.cls[data-c]').forEach(x=>x.classList.toggle('on',x===b));pkCalc();pkUi()});
+  document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(b.dataset.m==='pk'&&PKOPEN!==true){$('#err').textContent=PKC===null?'正在检查双人 PK 是否开放…':!LG.cls?'请先点选你的班级，再选双人 PK。':'你的班级（'+LG.cls+'）目前没有开放双人 PK，请等老师开放。';return}$('#err').textContent='';setMode(b.dataset.m)});
+  const pkUi=()=>{const t=$('#pkTag'),m=$('#pkMode');if(!t)return;t.textContent=PKOPEN===true?'':PKC===null?'检查中…':!LG.cls?'先选班级':'未开放';m.classList.toggle('off',PKOPEN!==true);if(PKOPEN!==true&&LG.mode==='pk')setMode('solo')};
   pkUi();loadPk(pkUi);
   LG.pc=LG.pc||0;document.querySelectorAll('[data-pc]').forEach(b=>{b.classList.toggle('on',+b.dataset.pc===LG.pc);b.onclick=()=>{LG.pc=+b.dataset.pc;document.querySelectorAll('[data-pc]').forEach(x=>x.classList.toggle('on',x===b))}});
   $('#rnd').onclick=()=>{$('#code').value=String(1000+Math.floor(Math.random()*9000))};
@@ -964,16 +964,18 @@ function login(){S=null;hud();clearInterval(tmr);drawStalls();placeAvatar(false)
         $('#cont').onclick=()=>{S=sv;S.money-=S.sm||0;if(S.cs&&S.stall<NL)S.cs[catOf(S.stall)].m-=S.sm||0;S.sm=0;S.qi=0;S.seed=rseed();S.plan=makePlan(S.seed);closeM();startGame(true)};
         $('#fresh').onclick=()=>{store.del(SAVE);closeM();S=newState({name,email,cls:LG.cls,mode:'solo',seed:rseed()});startGame()}});
       S=newState({name,email,cls:LG.cls,mode:'solo',seed:rseed()});return startGame()}
-    if(PKOPEN!==true)return er.textContent='双人 PK 目前未开放，请等老师开放。';
+    if(PKOPEN!==true)return er.textContent='你的班级（'+LG.cls+'）目前没有开放双人 PK，请等老师开放。';
     const code=$('#code').value.trim();if(!/^\d{4}$/.test(code))return er.textContent='请输入 4 位数字的房间号码。';
     if(!ROOM)return er.textContent='这里暂时无法连线：请用 claude.ai 账号登入后，打开老师分享的网页。';
     er.textContent='连线中…';
     try{NR=await ROOM.join('fair-'+code+'-'+LG.pc)}catch(e){NR=null;return er.textContent='连线失败，请稍后再试。'}
     S=newState({name,email,cls:LG.cls,mode:'pk',cat:LG.pc,seed:rseed()});S.code=code;lobby()}}
 /* 双人 PK 开关：Google 版由老师在后台开放；其他环境不锁 */
-let PKOPEN=null;
-function loadPk(cb){if(!(window.google&&google.script&&google.script.run)){PKOPEN=true;cb&&cb();return}
-  google.script.run.withSuccessHandler(r=>{PKOPEN=!!(r&&r.pk);cb&&cb()}).withFailureHandler(()=>{PKOPEN=false;cb&&cb()}).getSettings()}
+let PKOPEN=null,PKC=null;
+/* 双人 PK 按班级开放：PKC = 开放中的班级，PKOPEN = 目前选的班级有没有开放 */
+function pkCalc(){PKOPEN=PKC===null?null:PKC==='all'?true:!!(LG&&LG.cls&&PKC.indexOf(LG.cls)>=0)}
+function loadPk(cb){if(!(window.google&&google.script&&google.script.run)){PKC='all';pkCalc();cb&&cb();return}
+  google.script.run.withSuccessHandler(r=>{PKC=(r&&r.classes)||[];pkCalc();cb&&cb()}).withFailureHandler(()=>{PKC=[];pkCalc();cb&&cb()}).getSettings()}
 function rseed(){try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return Math.floor(Math.random()*4294967295)}}
 
 /* ===== 连线大厅 ===== */
@@ -1339,7 +1341,8 @@ async function admin(){if(!ADMIN_OK)return teacherLogin();S=null;hud();clearInte
   $('#panel').innerHTML=`<div class="card"><div class="row" style="margin-top:0;align-items:center"><h1 class="disp" style="margin:0">${ROLE.admin?'管理员后台':'老师后台'} · 学生分数与进度</h1><span class="sp"></span><button class="btn w" id="bk">离开后台</button></div>
   <p class="mut">每位学生答一题就会自动更新分数和「目前进度」。时间到了还没完成的学生，也能看到他玩到哪一关。${ROLE.admin?'':`<br>你负责的班级：<b>${esc(ROLE.classes.join('、'))}</b>`}</p>
   ${ROLE.admin?'<details class="tbox" id="tbox"><summary><b>老师名单</b>：让其他老师登入后台，只看和下载自己的班级</summary><div id="tlist" class="mut">载入中…</div><div class="row"><input class="inp" id="tem" placeholder="老师学校电邮" style="max-width:260px"><input class="inp" id="tnm" placeholder="老师姓名" style="max-width:160px"></div><p class="mut" style="margin:6px 0 2px">负责的班级（可选多个）：</p><div class="clsrow" id="tcls"></div><div class="row"><button class="btn g s" id="tadd">加入 / 更新老师</button><span class="mut" id="tmsg"></span></div></details>':''}
-  ${ROLE.admin?'<div class="pkbox" id="pkbox"><b>双人 PK</b><span id="pkst">检查中…</span><button class="btn s" id="pkbtn" disabled>…</button><span class="mut">锁定时学生看得到按钮，但不能进入比赛。</span></div>':''}
+  <div class="pkbox" id="pkbox" style="display:block"><div class="row" style="margin:0;align-items:center"><b>双人 PK · 按班级开放</b><span id="pkst" class="mut">检查中…</span><span class="sp"></span><button class="btn w s" id="pkall" disabled>${ROLE.admin?'全部锁定':'锁定我的全部班级'}</button></div>
+  <p class="mut" style="margin:4px 0 6px">点班级按钮开放或锁定（绿色 = 开放中）。没有开放的班级，学生看得到 PK 按钮，但不能进入比赛。</p><div class="clsrow" id="pkcls"></div></div>
   <div class="row"><select class="inp" id="fc" style="max-width:200px"><option value="">${ROLE.admin?'全部班级':'我的全部班级'}</option>${(ROLE.admin?CLASSES.flat():ROLE.classes).map(c=>`<option>${esc(c)}</option>`).join('')}</select>
   <input class="inp" id="fq" placeholder="搜寻姓名或学号" style="max-width:200px"><select class="inp" id="fs" style="max-width:200px"><option value="score">总分：高到低</option><option value="money">基金：高到低</option><option value="at">最近更新</option><option value="cls">按班级</option></select>
   <button class="btn g" id="csv">下载分数 (Excel)</button><span id="slk"></span></div><div class="row" id="ast"></div><p class="mut" id="amsg">载入中…</p>
@@ -1352,10 +1355,15 @@ async function admin(){if(!ADMIN_OK)return teacherLogin();S=null;hud();clearInte
     dlFile(`学生分数_${AF.cls||(ROLE.admin?'全部班级':'我的班级')}_${new Date().toISOString().slice(0,10)}.csv`,new Blob([t],{type:'text/csv'}),$('#amsg'))};
   if(ROLE.admin&&window.google&&google.script&&google.script.run)google.script.run.withSuccessHandler(u=>{if(typeof u==='string'&&u.indexOf('https:'+'\/'+'\/docs.google.com'+'\/')===0&&$('#slk')){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.className='btn w';l.style.cssText='display:inline-grid;place-items:center;text-decoration:none';l.textContent='打开成绩试算表';$('#slk').appendChild(l)}}).getSheetUrl();
   if(ROLE.admin&&window.google&&google.script&&google.script.run)teacherBox();
-  const pkDraw=()=>{const st=$('#pkst'),b=$('#pkbtn');if(!st)return;st.textContent=PKOPEN?'目前：开放中':'目前：锁定';st.className=PKOPEN?'on':'off';b.disabled=false;b.textContent=PKOPEN?'锁定双人 PK':'开放双人 PK';b.className='btn s '+(PKOPEN?'w':'g')};
-  if(!ROLE.admin){}else if(window.google&&google.script&&google.script.run){loadPk(pkDraw);$('#pkbtn').onclick=()=>{const b=$('#pkbtn');b.disabled=true;
-    google.script.run.withSuccessHandler(r=>{PKOPEN=!!(r&&r.pk);pkDraw();toast(PKOPEN?'双人 PK 已开放':'双人 PK 已锁定')}).withFailureHandler(()=>{b.disabled=false;toast('设定失败，请再试一次')}).setPk(!PKOPEN)}}
-  else $('#pkbox').hidden=true;
+  const pkMine=ROLE.admin?CLASSES.flat():ROLE.classes;
+  const pkDraw=()=>{const box=$('#pkcls');if(!box)return;const open=Array.isArray(PKC)?PKC:[];
+    box.innerHTML=pkMine.map(c=>`<button type="button" class="cls${open.indexOf(c)>=0?' on':''}" data-pk="${esc(c)}">${esc(c)}</button>`).join('');
+    const mine=open.filter(c=>pkMine.indexOf(c)>=0);$('#pkst').textContent=mine.length?'开放中：'+mine.join('、'):'目前全部锁定';$('#pkall').disabled=!mine.length;
+    box.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>pkSet(b.dataset.pk,open.indexOf(b.dataset.pk)<0))};
+  const pkSet=(c,on)=>{if(!(window.google&&google.script&&google.script.run))return;document.querySelectorAll('#pkcls button,#pkall').forEach(x=>x.disabled=true);
+    google.script.run.withSuccessHandler(r=>{PKC=(r&&r.classes)||[];pkDraw();toast(c==='*'?'双人 PK 已锁定':(c+(on?' 已开放双人 PK':' 已锁定双人 PK')))}).withFailureHandler(e=>{pkDraw();toast(String(e&&e.message||'设定失败，请再试一次'))}).setPkClass(c,on)};
+  $('#pkall').onclick=()=>pkSet('*',false);
+  if(window.google&&google.script&&google.script.run)loadPk(pkDraw);else $('#pkbox').hidden=true;
   if(unA)unA();const to=setTimeout(()=>{if($('#amsg'))$('#amsg').textContent='暂时连不上资料库，请稍后再看。'},10000);
   unA=DB.collection('funds').onSnapshot(sn=>{clearTimeout(to);AR=[];sn.docs.forEach(d=>{const p=(d.data()||{}).players||{};for(const k in p){const r=p[k]||{};AR.push({uid:d.id,key:k,sid:String(r.sid||''),email:String(r.email||''),name:String(r.name||''),cls:String(r.cls||''),money:+r.money||0,score:+r.score||0,s1:+r.s1||0,s2:+r.s2||0,s3:+r.s3||0,qd:+r.qd||0,qt:+r.qt||0,acc:+r.acc||0,rev:+r.rev||0,late:+r.late||0,badges:String(r.badges||''),donated:+r.donated||0,lc:+r.lc||0,lv:+r.lv||0,prog:String(r.prog||''),lvd:+r.lvd||0,c1:+r.c1||0,c2:+r.c2||0,c3:+r.c3||0,done:!!r.done,mode:String(r.mode||''),at:+r.at||0})}});
     if($('#amsg'))$('#amsg').textContent=AR.length?'':'还没有学生的纪录。学生开始游戏后就会出现在这里。';drawA()},e=>{clearTimeout(to);if($('#amsg'))$('#amsg').textContent='无法读取纪录（只有老师/编辑者可以查看）。'})}
