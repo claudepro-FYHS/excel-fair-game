@@ -296,7 +296,7 @@ table.xl{border-collapse:collapse;font-size:15px;user-select:none}
         if(j.err==='AUTH'){setTok('');gate('登入已过期，请重新登入。');rej(new Error('AUTH'));return}
         if(j.err){rej(new Error(j.err));return}res(j.v)};
       function fail(){if(done)return;clearTimeout(tm);end();
-        if(fn==='whoami'){gate('正在转到 Google 版游戏……');location.replace(C.LOGIN_URL+(Q.get('page')==='teacher'?'?page=teacher':''))}
+        if(fn==='whoami'){var L=0;try{L=+sessionStorage.getItem('kh-fair-jump')||0}catch(e){}var go=C.LOGIN_URL+(Q.get('page')==='teacher'?'?page=teacher':'');if(Date.now()-L<60000){gate('Google 版游戏还没更新好，所以一直跳来跳去。请老师在 Apps Script 换上最新的 Code.gs，并部署「新版本」。<br><a href="'+go+'">直接打开 Google 版游戏</a>')}else{try{sessionStorage.setItem('kh-fair-jump',Date.now())}catch(e){}gate('正在转到 Google 版游戏……');location.replace(go)}}
         rej(new Error('连不上后台'))}
       sc.onerror=fail;sc.onload=function(){setTimeout(fail,50)};
       sc.src=C.API_URL+'?fn='+encodeURIComponent(fn)+'&a='+encodeURIComponent(JSON.stringify(args))+'&t='+encodeURIComponent(getTok())+'&cb='+cb;
